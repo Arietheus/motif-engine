@@ -9,7 +9,7 @@ or later), so you can use and change them on the same terms as the rest of the p
 | --- | --- | --- |
 | `keys` | Electric piano (two-operator FM with a short bright attack) | C3 to C6, every 4 half steps |
 | `lead` | Square and saw together, slightly detuned and driven | C4 to C7, every 4 half steps |
-| `whistle` | Nearly pure tone with a little breath and a late, gentle vibrato | C5 to C7, every 4 half steps |
+| `whistle` | Nearly pure tone with a little breath and a late, gentle vibrato | C4 to C6, every 4 half steps |
 | `bells` | Glockenspiel, built from a metal bar's own overtones | C5 to C8, every 6 half steps |
 | `bass` | Plucked synth bass over a sine sub | C1 to C3, every 4 half steps |
 | `kick`, `clap`, `snare`, `hat`, `openhat`, `shaker` | Drums | one each |

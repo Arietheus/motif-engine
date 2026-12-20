@@ -91,14 +91,14 @@ const dress = (x, sound) => x.add(note(key)).s(sound)
   .velocity(rand.range(.8, 1)).room(.18).roomsize(2)
 
 // ---- the tune, on one of four voices ----
-// the lead slides into some notes from below (or above), like a synth with glide
-const lead = (g) => dress(tune, 'lead').clip(.75).release(.06).gain(g)
-  .penv(choose(0, 0, 0, 0, 1, 2, 2, -2, 5)).pattack(.07)
+// The themes are written high for the bells; the lead and the whistle play them an octave lower.
+// The lead slides up into a few notes from just below, like a synth with glide.
+const lead = (g) => dress(tune.add(note(-12)), 'lead').clip(.75).release(.06).gain(g)
+  .penv(choose(0, 0, 0, 0, 0, 1, 2)).pattack(.05)
   .delay(.18).delaytime(.304).delayfeedback(.3)
-const whistle = (g) => dress(tune, 'whistle').clip(.95).release(.08).gain(g)
-  .penv(choose(0, 0, 0, 1, 2)).pattack(.05)
+const whistle = (g) => dress(tune.add(note(-12)), 'whistle').clip(.95).release(.08).gain(g)
   .delay(.18).delaytime(.304).delayfeedback(.3)
-const bellTune = (g) => dress(tune.add(note(12)), 'bells').clip(2).release(.4).gain(g)
+const bellTune = (g) => dress(tune, 'bells').clip(2).release(.4).gain(g)
 const keysTune = (g) => dress(tune.add(note(-12)), 'keys').clip(.6).release(.1).gain(g)
 
 const softSinger = every(8, 3, 5.21).pick([bellTune(.72), whistle(.6), keysTune(.55)])

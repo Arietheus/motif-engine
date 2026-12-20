@@ -199,7 +199,7 @@ h1 em {
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
-#score { display: block; width: 100%; height: clamp(150px, 22vw, 230px); }
+#score { display: block; width: 100%; height: clamp(190px, 24vw, 270px); }
 
 /* piece dropdown */
 .picker {

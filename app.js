@@ -180,13 +180,17 @@ toggleButton.addEventListener('click', () => (playing ? stop() : play()));
 reshuffleButton.addEventListener('click', () => play()); // a new random stream of the same piece
 
 // ---------- the moving score ----------
+// Notes appear at the red line on the right as they sound and drift left, like a piano roll
+// laid over a staff. Bar lines move with them, and drum hits tick along the bottom.
 
 const canvas = $('score');
 const g = canvas.getContext('2d');
-const SPAN = 14; // seconds shown across the width
-const LOW = 26; // lowest and highest MIDI notes drawn
-const HIGH = 98;
-let notes = [];
+const SPAN = 12; // seconds shown across the width
+let notes = []; // { time, midi, level, length }
+let hits = []; // drum hits: { time, level, low }
+let bars = new Map(); // bar line times, keyed by ms so each bar is drawn once
+let low = 48; // the pitch range shown, which follows the music smoothly
+let high = 96;
 
 function noteNumber(value) {
   let m = value.note ?? value.n;
@@ -197,19 +201,33 @@ function noteNumber(value) {
 }
 
 function remember(hap, time, cps) {
+  if (!hap.hasOnset?.()) return;
   const v = hap.value || {};
+  const level = Math.min(1, (v.gain ?? 1) * (v.velocity ?? 1) * 1.6);
+  const begin = hap.whole?.begin?.valueOf?.() ?? null;
+  if (begin != null && Math.abs(begin - Math.round(begin)) < 1e-6) bars.set(Math.round(time * 1000), time);
   const midi = noteNumber(v);
-  if (midi == null || !hap.hasOnset?.()) return;
-  notes.push({
-    time,
-    midi,
-    level: Math.min(1, (v.gain ?? 1) * (v.velocity ?? 1) * 1.6),
-    length: Math.min(3, (hap.duration * (v.clip ?? 1)) / cps),
-  });
+  if (midi == null) {
+    if (v.s) hits.push({ time, level, low: /kick|bd/.test(v.s) });
+    return;
+  }
+  notes.push({ time, midi, level, length: Math.min(3, (hap.duration * Math.min(v.clip ?? 1, 1)) / cps) });
 }
 
 function color(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function pill(x, y, width, height) {
+  const r = height / 2;
+  width = Math.max(width, height);
+  g.beginPath();
+  g.moveTo(x + r, y - r);
+  g.lineTo(x + width - r, y - r);
+  g.arc(x + width - r, y, r, -Math.PI / 2, Math.PI / 2);
+  g.lineTo(x + r, y + r);
+  g.arc(x + r, y, r, Math.PI / 2, -Math.PI / 2);
+  g.fill();
 }
 
 function draw() {
@@ -226,12 +244,17 @@ function draw() {
   const ink = color('--ink');
   const rule = color('--rule');
   const accent = color('--accent');
+  const top = 22;
+  const bottom = h - 34; // below this is the drum row
+  const nowX = w - Math.min(64, w * 0.08);
+  const pxPerSec = (nowX - 8) / SPAN;
+  const fadeIn = (x) => Math.max(0, Math.min(1, x / (w * 0.22))); // softer towards the left edge
 
-  // five staff lines
+  // five staff lines across the middle
   g.strokeStyle = rule;
   g.lineWidth = 1;
   for (let i = 0; i < 5; i++) {
-    const y = Math.round(h * (0.3 + i * 0.1)) + 0.5;
+    const y = Math.round(top + ((bottom - top) * (i + 1)) / 6) + 0.5;
     g.beginPath();
     g.moveTo(0, y);
     g.lineTo(w, y);
@@ -240,30 +263,82 @@ function draw() {
 
   if (ready) {
     const now = strudel.getAudioContext().currentTime;
-    const pxPerSec = w / SPAN;
-    const yOf = (m) => h - 14 - ((m - LOW) / (HIGH - LOW)) * (h - 28);
-    notes = notes.filter((n) => now - n.time < SPAN + 3);
+    const xOf = (t) => nowX - (now - t) * pxPerSec;
+    notes = notes.filter((n) => now - n.time < SPAN + 4);
+    hits = hits.filter((d) => now - d.time < SPAN + 1);
+    for (const [key, t] of bars) if (now - t > SPAN + 1) bars.delete(key);
+
+    // let the pitch range follow the notes on screen, slowly
+    const heard = notes.filter((n) => n.time <= now);
+    if (heard.length) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const n of heard) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); }
+      lo -= 4; hi += 4;
+      if (hi - lo < 30) { const mid = (hi + lo) / 2; lo = mid - 15; hi = mid + 15; }
+      low += (lo - low) * 0.02;
+      high += (hi - high) * 0.02;
+    }
+    const yOf = (m) => Math.max(top + 4, Math.min(bottom - 4, bottom - 8 - ((m - low) / (high - low)) * (bottom - top - 16)));
+    const melodyFrom = low + (high - low) * 0.62; // the top of the range is drawn in red
+
+    // bar lines
+    g.lineWidth = 1;
+    for (const t of bars.values()) {
+      if (t > now) continue;
+      const x = Math.round(xOf(t)) + 0.5;
+      g.globalAlpha = fadeIn(x);
+      g.strokeStyle = rule;
+      g.beginPath();
+      g.moveTo(x, top);
+      g.lineTo(x, h - 8);
+      g.stroke();
+    }
+
+    // notes: a rounded bar for as long as each one sounds
     for (const n of notes) {
       if (n.time > now) continue; // not heard yet
-      const x = w - 24 - (now - n.time) * pxPerSec;
+      const x = xOf(n.time);
+      const end = Math.min(nowX, x + n.length * pxPerSec);
       const y = yOf(n.midi);
-      const fresh = now - n.time < 0.6;
-      const melody = n.midi >= 70;
-      g.globalAlpha = 0.25 + n.level * 0.75;
-      g.strokeStyle = g.fillStyle = melody || fresh ? accent : ink;
-      g.lineWidth = 1.25;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + n.length * pxPerSec, y);
-      g.globalAlpha *= 0.45; // tails lighter than note heads
-      g.stroke();
-      g.globalAlpha = 0.25 + n.level * 0.75;
-      g.beginPath();
-      g.ellipse(x, y, 4.5, 3.4, -0.35, 0, Math.PI * 2);
-      g.fill();
+      const age = now - n.time;
+      const melody = n.midi >= melodyFrom;
+      const strength = 0.35 + n.level * 0.65;
+      g.globalAlpha = fadeIn(x) * (melody ? strength : strength * 0.55);
+      g.fillStyle = melody ? accent : ink;
+      const size = melody ? 7 : 5;
+      pill(x - size / 2, y, end - x + size, size);
+      if (age < 0.35) { // a ring that opens out as the note starts
+        const k = age / 0.35;
+        g.globalAlpha = (1 - k) * 0.6;
+        g.strokeStyle = melody ? accent : ink;
+        g.lineWidth = 1.25;
+        g.beginPath();
+        g.arc(x, y, size / 2 + 2 + k * 9, 0, Math.PI * 2);
+        g.stroke();
+      }
     }
+
+    // drum hits along the bottom: a tall tick for the kick, a dot for the rest
+    for (const d of hits) {
+      if (d.time > now) continue;
+      const x = xOf(d.time);
+      g.globalAlpha = fadeIn(x) * (0.3 + d.level * 0.5);
+      g.fillStyle = ink;
+      if (d.low) g.fillRect(Math.round(x) - 1, h - 22, 2, 12);
+      else g.fillRect(Math.round(x) - 1, h - 13, 2, 2);
+    }
+
+    // the red line where notes are heard
+    g.globalAlpha = 0.5;
+    g.fillStyle = accent;
+    g.fillRect(Math.round(nowX), top - 10, 1.5, h - top + 2);
     g.globalAlpha = 1;
+    g.beginPath();
+    g.arc(nowX + 0.75, top - 10, 3, 0, Math.PI * 2);
+    g.fill();
   }
+  g.globalAlpha = 1;
   requestAnimationFrame(draw);
 }
 

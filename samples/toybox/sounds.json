@@ -24,13 +24,13 @@
     "C7": "lead-C7.mp3"
   },
   "whistle": {
+    "C4": "whistle-C4.mp3",
+    "E4": "whistle-E4.mp3",
+    "Gs4": "whistle-Gs4.mp3",
     "C5": "whistle-C5.mp3",
     "E5": "whistle-E5.mp3",
     "Gs5": "whistle-Gs5.mp3",
-    "C6": "whistle-C6.mp3",
-    "E6": "whistle-E6.mp3",
-    "Gs6": "whistle-Gs6.mp3",
-    "C7": "whistle-C7.mp3"
+    "C6": "whistle-C6.mp3"
   },
   "bells": {
     "C5": "bells-C5.mp3",

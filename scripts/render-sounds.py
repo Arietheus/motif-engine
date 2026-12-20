@@ -175,8 +175,8 @@ def snare():
 def hat(length=0.12, tau=0.025):
     t = t_axis(length)
     noise = band(rng.standard_normal(len(t)), 7000, 16000)
-    # a little metallic ring from detuned square-ish partials
-    ring = sum(np.sign(np.sin(2 * np.pi * fr * t)) for fr in (3460, 5240, 6600, 8190)) * 0.08
+    # a little metallic ring from a few out-of-tune partials (pure sines, so nothing aliases)
+    ring = sum(np.sin(2 * np.pi * fr * t + i) for i, fr in enumerate((3460, 5240, 6600, 8190))) * 0.05
     return fade((normalise(noise, 1.0) + ring) * np.exp(-t / tau), 0.0005, 0.02)
 
 
@@ -213,7 +213,7 @@ def main():
     pitched = [
         ('keys', keys, 48, 84, 4, 0.7),       # C3 to C6
         ('lead', lead, 60, 96, 4, 0.6),       # C4 to C7
-        ('whistle', whistle, 72, 96, 4, 0.6), # C5 to C7
+        ('whistle', whistle, 60, 84, 4, 0.6), # C4 to C6
         ('bells', bells, 72, 108, 6, 0.6),    # C5 to C8
         ('bass', bass, 24, 48, 4, 0.75),      # C1 to C3
     ]
