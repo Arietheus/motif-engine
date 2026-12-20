@@ -16,5 +16,14 @@
     "sounds": ["toybox"],
     "about": "Short, bouncing chords and a tune that skips between octaves, in a new order every time.",
     "details": ["keys, lead, whistle, bells, drums", "148 BPM", "A · B♭ · C · D", "7 themes"]
+  },
+  {
+    "id": "will-o-the-wisp",
+    "title": "will-o’-the-wisp",
+    "subtitle": "endless",
+    "file": "pieces/will-o-the-wisp.js",
+    "sounds": ["glade"],
+    "about": "A fairytale in a minor key that keeps turning to major light, led on by harp, celesta and a wordless choir, in a new order every time.",
+    "details": ["guitar, harp, choir, celesta, low strings", "96 BPM in 3", "E · G · A · B minor", "6 themes"]
   }
 ]

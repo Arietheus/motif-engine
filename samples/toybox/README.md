@@ -18,4 +18,4 @@ Strudel picks the nearest recorded note and retunes it for the notes in between.
 `s` means sharp, so `Gs4` is G♯4. [`sounds.json`](sounds.json) maps the sound names to the files.
 
 To change a sound, edit its function in `scripts/render-sounds.py` and run
-`python3 scripts/render-sounds.py` (needs Python 3 with numpy, and ffmpeg). It rewrites this folder.
+`python3 scripts/render-sounds.py toybox` (needs Python 3 with numpy, and ffmpeg). It rewrites this folder.

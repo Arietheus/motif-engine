@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Makes the "toybox" sounds in samples/toybox from scratch: no recordings, only maths.
+"""Makes the synthesised sound sets in samples/ from scratch: no recordings, only maths.
+
+  toybox  the sounds for skip rope (samples/toybox)
+  glade   the sounds for will-o'-the-wisp (samples/glade)
 
 Every sound here is synthesised by this script (additive and FM synthesis plus filtered
 noise), so the samples belong to this project and carry its license like any other file.
 
-Run it again after changing a sound:
-    python3 scripts/render-sounds.py
+Run it again after changing a sound, naming the set (or no name for all of them):
+    python3 scripts/render-sounds.py glade
 It needs Python 3 with numpy, and ffmpeg on your PATH (to write the MP3 files).
 """
 import json
@@ -18,7 +21,7 @@ import wave
 import numpy as np
 
 SR = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'samples', 'toybox')
+SAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'samples')
 rng = np.random.default_rng(7)  # fixed, so the files come out the same every time
 
 NAMES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
@@ -58,6 +61,8 @@ def band(noise, lo, hi):
 def normalise(x, peak):
     return x / (np.max(np.abs(x)) + 1e-12) * peak
 
+
+# ======================== toybox (skip rope) ========================
 
 # ---------------- pitched instruments ----------------
 
@@ -187,9 +192,132 @@ def shaker():
     return fade(noise * env, 0.0, 0.02)
 
 
+# ======================== glade (will-o'-the-wisp) ========================
+# Plucked strings, a choir, a celesta and a bowed low string. Everything is additive: each
+# overtone is its own sine wave with its own fade, so nothing can alias into a whine, and the
+# highest overtones are kept low and short so no sound has a sharp, ringing top.
+
+grng = np.random.default_rng(11)  # its own dice, so toybox comes out the same whatever runs
+
+
+def smooth_noise(n, rate, cents):
+    """A slow random wobble (rate in Hz), in cents, for pitch drift that sounds alive."""
+    pts = int(n / SR * rate) + 3
+    knots = grng.standard_normal(pts)
+    return np.interp(np.arange(n) / SR * rate, np.arange(pts), knots) * cents
+
+
+def pluck(f, seconds, *, position, tilt, ring, damping, bright, body=0.0, inharm=1e-5, thump=0.0):
+    """A plucked string. Overtone k starts at |sin(pi k position)| / k**tilt, is darkened above
+    `bright` Hz, and dies away faster the higher it is (ring = the fundamental's decay time,
+    damping = how much faster each overtone above it fades)."""
+    t = t_axis(seconds)
+    x = np.zeros_like(t)
+    for k in range(1, 60):
+        fk = f * k * np.sqrt(1 + inharm * k * k)
+        if fk > min(9000, SR * 0.42):
+            break
+        level = abs(np.sin(np.pi * k * position)) / k ** tilt * np.exp(-fk / bright)
+        tau = ring / (1 + damping * (k - 1))
+        # two strings' worth of motion a hair apart, for a slow, gentle shimmer
+        beat = 1 + 0.25 * np.cos(2 * np.pi * 0.6 * t * k ** 0.5 + k)
+        x += level * np.sin(2 * np.pi * fk * t + grng.uniform(0, 6.28)) * np.exp(-t / tau) * beat
+    if body:
+        # the wooden body: a soft low knock under the pluck
+        knock = band(grng.standard_normal(len(t)), 80, 500) * np.exp(-t / 0.018)
+        x += normalise(knock, body * np.max(np.abs(x)))
+    if thump:
+        tick = band(grng.standard_normal(len(t)), 300, 3000) * np.exp(-t / 0.004)
+        x += normalise(tick, thump * np.max(np.abs(x)))
+    return fade(x, 0.0015, 0.25)
+
+
+def guitar(midi):
+    """Nylon-string guitar, fingerpicked: warm and round, a medium ring."""
+    f = hz(midi)
+    ring = 2.4 * (110 / f) ** 0.35
+    return pluck(f, 3.0, position=0.17, tilt=1.15, ring=ring, damping=0.55, bright=2600, body=0.18)
+
+
+def harp(midi):
+    """Concert harp: plucked nearer the middle, brighter at first, rings much longer."""
+    f = hz(midi)
+    ring = 3.6 * (130 / f) ** 0.3
+    return pluck(f, 4.0, position=0.29, tilt=1.35, ring=ring, damping=0.9, bright=4200, thump=0.04)
+
+
+def celesta(midi):
+    """Celesta / music box: a nearly pure steel tone with a soft felt strike."""
+    f = hz(midi)
+    t = t_axis(2.6)
+    x = np.zeros_like(t)
+    for ratio, level, tau in [(1, 1.0, 1.5), (2, 0.08, 0.5), (3.93, 0.10, 0.12), (9.1, 0.025, 0.03)]:
+        if f * ratio < min(12000, SR * 0.42):
+            x += level * np.sin(2 * np.pi * f * ratio * t + ratio) * np.exp(-t / (tau * (523 / f) ** 0.3))
+    felt = band(grng.standard_normal(len(t)), 300, 2500) * np.exp(-t / 0.003)
+    x += normalise(felt, 0.05)
+    return fade(x, 0.001, 0.3)
+
+
+# vowel "ah": (centre Hz, width Hz, level) for the first four formants, kept soft on top
+AH = [(760, 110, 1.0), (1150, 130, 0.55), (2500, 200, 0.12), (3400, 260, 0.05)]
+
+
+def vowel(freqs):
+    return 0.015 + sum(g / (1 + ((freqs - c) / (w / 2)) ** 2) for c, w, g in AH)
+
+
+def choir(midi):
+    """A wordless "ah" choir: six voices a few cents apart, each with its own slow drift and a
+    vibrato that comes in late, shaped by the formants of an open "ah", plus a little breath."""
+    f = hz(midi)
+    seconds = 4.5
+    t = t_axis(seconds)
+    n = len(t)
+    x = np.zeros(n)
+    for v in range(6):
+        cents = grng.uniform(-9, 9) + smooth_noise(n, 0.7, 3)
+        vib = 0.0045 * np.clip((t - 0.35) / 0.8, 0, 1) * np.sin(2 * np.pi * grng.uniform(4.6, 5.6) * t + v)
+        inst = f * 2 ** (cents / 1200) * (1 + vib)
+        phase = 2 * np.pi * np.cumsum(inst) / SR
+        swell = 0.8 + 0.2 * np.sin(2 * np.pi * grng.uniform(0.15, 0.3) * t + v)
+        for k in range(1, 80):
+            if f * k > 5200:
+                break
+            x += swell * vowel(np.array(f * k)) / k ** 0.75 * np.sin(k * phase + grng.uniform(0, 6.28))
+    breath = grng.standard_normal(n)
+    spec = np.fft.rfft(breath)
+    spec *= vowel(np.fft.rfftfreq(n, 1 / SR)) * (np.fft.rfftfreq(n, 1 / SR) < 6000)
+    breath = np.fft.irfft(spec, n)
+    x = normalise(x, 1.0) + normalise(breath, 0.035)
+    attack = 0.5 - 0.5 * np.cos(np.pi * np.clip(t / 0.22, 0, 1))
+    return fade(x * attack, 0.0, 0.6)
+
+
+def bowed(midi):
+    """A low bowed string for the held pedal notes: three players, dark, a slow bow."""
+    f = hz(midi)
+    t = t_axis(5.0)
+    n = len(t)
+    x = np.zeros(n)
+    for v in range(3):
+        cents = grng.uniform(-6, 6) + smooth_noise(n, 0.5, 2.5)
+        vib = 0.0025 * np.clip((t - 0.5) / 1.0, 0, 1) * np.sin(2 * np.pi * grng.uniform(4.8, 5.4) * t + v)
+        phase = 2 * np.pi * np.cumsum(f * 2 ** (cents / 1200) * (1 + vib)) / SR
+        for k in range(1, 40):
+            fk = f * k
+            if fk > 3000:
+                break
+            # a bowed string is saw-like; the body and a gentle roll-off keep it dark
+            level = (1 / k) * np.exp(-fk / 900) * (1 + 0.6 * np.exp(-((fk - 250) / 120) ** 2))
+            x += level * np.sin(k * phase + grng.uniform(0, 6.28))
+    attack = 0.5 - 0.5 * np.cos(np.pi * np.clip(t / 0.45, 0, 1))
+    return fade(x * attack, 0.0, 0.8)
+
+
 # ---------------- writing files ----------------
 
-def write_mp3(x, name):
+def write_mp3(x, out, name, quality=4):
     x = np.clip(x, -1, 1)
     pcm = (x * 32767).astype('<i2')
     with tempfile.TemporaryDirectory() as tmp:
@@ -200,41 +328,79 @@ def write_mp3(x, name):
             w.setframerate(SR)
             w.writeframes(pcm.tobytes())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-codec:a', 'libmp3lame',
-                        '-q:a', '4', os.path.join(OUT, name)], check=True)
+                        '-q:a', str(quality), os.path.join(out, name)], check=True)
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
+def clear(out):
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(out):
         if f.endswith('.mp3'):
-            os.remove(os.path.join(OUT, f))
-    sounds = {}
+            os.remove(os.path.join(out, f))
+
+
+def render_pitched(out, sounds, pitched, quality=4):
     # (sound name, function, lowest MIDI note, highest MIDI note, step in half steps, peak level)
-    pitched = [
+    for name, fn, low, high, step, peak in pitched:
+        sounds[name] = {}
+        for m in range(low, high + 1, step):
+            file = f'{name}-{label(m)}.mp3'
+            write_mp3(normalise(fn(m), peak), out, file, quality)
+            sounds[name][label(m)] = file
+        print(f'{name}: {len(sounds[name])} notes')
+
+
+def finish(out, sounds):
+    with open(os.path.join(out, 'sounds.json'), 'w') as f:
+        json.dump(sounds, f, indent=2)
+        f.write('\n')
+    total = sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))
+    print(f'wrote {os.path.normpath(out)} ({total / 1e6:.2f} MB)')
+
+
+def render_toybox():
+    out = os.path.join(SAMPLES, 'toybox')
+    clear(out)
+    sounds = {}
+    render_pitched(out, sounds, [
         ('keys', keys, 48, 84, 4, 0.7),       # C3 to C6
         ('lead', lead, 60, 96, 4, 0.6),       # C4 to C7
         ('whistle', whistle, 60, 84, 4, 0.6), # C4 to C6
         ('bells', bells, 72, 108, 6, 0.6),    # C5 to C8
         ('bass', bass, 24, 48, 4, 0.75),      # C1 to C3
-    ]
-    for name, fn, low, high, step, peak in pitched:
-        sounds[name] = {}
-        for m in range(low, high + 1, step):
-            file = f'{name}-{label(m)}.mp3'
-            write_mp3(normalise(fn(m), peak), file)
-            sounds[name][label(m)] = file
-        print(f'{name}: {len(sounds[name])} notes')
+    ])
     drums = {'kick': kick(), 'clap': clap(), 'snare': snare(), 'hat': hat(),
              'openhat': hat(0.5, 0.16), 'shaker': shaker()}
     for name, x in drums.items():
-        write_mp3(normalise(x, 0.8), f'{name}.mp3')
+        write_mp3(normalise(x, 0.8), out, f'{name}.mp3')
         sounds[name] = [f'{name}.mp3']
     print('drums:', ', '.join(drums))
-    with open(os.path.join(OUT, 'sounds.json'), 'w') as f:
-        json.dump(sounds, f, indent=2)
-        f.write('\n')
-    total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
-    print(f'wrote {OUT} ({total / 1e6:.2f} MB)')
+    finish(out, sounds)
+
+
+def render_glade():
+    out = os.path.join(SAMPLES, 'glade')
+    clear(out)
+    sounds = {}
+    # these are soft, smooth sounds, so a slightly lower MP3 quality (6) keeps the files small
+    render_pitched(out, sounds, [
+        ('guitar', guitar, 36, 76, 4, 0.7),    # C2 to E5
+        ('harp', harp, 36, 96, 5, 0.7),        # C2 to C7
+        ('choir', choir, 48, 84, 4, 0.6),      # C3 to C6
+        ('celesta', celesta, 72, 108, 6, 0.6), # C5 to C8
+        ('bowed', bowed, 31, 55, 6, 0.6),      # G1 to G3
+    ], quality=6)
+    finish(out, sounds)
+
+
+SETS = {'toybox': render_toybox, 'glade': render_glade}
+
+
+def main():
+    names = sys.argv[1:] or list(SETS)
+    for name in names:
+        if name not in SETS:
+            sys.exit(f'unknown sound set {name!r}; choose from {", ".join(SETS)}')
+        SETS[name]()
 
 
 if __name__ == '__main__':

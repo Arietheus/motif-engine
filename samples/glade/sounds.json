@@ -1,0 +1,58 @@
+{
+  "guitar": {
+    "C2": "guitar-C2.mp3",
+    "E2": "guitar-E2.mp3",
+    "Gs2": "guitar-Gs2.mp3",
+    "C3": "guitar-C3.mp3",
+    "E3": "guitar-E3.mp3",
+    "Gs3": "guitar-Gs3.mp3",
+    "C4": "guitar-C4.mp3",
+    "E4": "guitar-E4.mp3",
+    "Gs4": "guitar-Gs4.mp3",
+    "C5": "guitar-C5.mp3",
+    "E5": "guitar-E5.mp3"
+  },
+  "harp": {
+    "C2": "harp-C2.mp3",
+    "F2": "harp-F2.mp3",
+    "As2": "harp-As2.mp3",
+    "Ds3": "harp-Ds3.mp3",
+    "Gs3": "harp-Gs3.mp3",
+    "Cs4": "harp-Cs4.mp3",
+    "Fs4": "harp-Fs4.mp3",
+    "B4": "harp-B4.mp3",
+    "E5": "harp-E5.mp3",
+    "A5": "harp-A5.mp3",
+    "D6": "harp-D6.mp3",
+    "G6": "harp-G6.mp3",
+    "C7": "harp-C7.mp3"
+  },
+  "choir": {
+    "C3": "choir-C3.mp3",
+    "E3": "choir-E3.mp3",
+    "Gs3": "choir-Gs3.mp3",
+    "C4": "choir-C4.mp3",
+    "E4": "choir-E4.mp3",
+    "Gs4": "choir-Gs4.mp3",
+    "C5": "choir-C5.mp3",
+    "E5": "choir-E5.mp3",
+    "Gs5": "choir-Gs5.mp3",
+    "C6": "choir-C6.mp3"
+  },
+  "celesta": {
+    "C5": "celesta-C5.mp3",
+    "Fs5": "celesta-Fs5.mp3",
+    "C6": "celesta-C6.mp3",
+    "Fs6": "celesta-Fs6.mp3",
+    "C7": "celesta-C7.mp3",
+    "Fs7": "celesta-Fs7.mp3",
+    "C8": "celesta-C8.mp3"
+  },
+  "bowed": {
+    "G1": "bowed-G1.mp3",
+    "Cs2": "bowed-Cs2.mp3",
+    "G2": "bowed-G2.mp3",
+    "Cs3": "bowed-Cs3.mp3",
+    "G3": "bowed-G3.mp3"
+  }
+}
