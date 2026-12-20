@@ -1,0 +1,71 @@
+{
+  "keys": {
+    "C3": "keys-C3.mp3",
+    "E3": "keys-E3.mp3",
+    "Gs3": "keys-Gs3.mp3",
+    "C4": "keys-C4.mp3",
+    "E4": "keys-E4.mp3",
+    "Gs4": "keys-Gs4.mp3",
+    "C5": "keys-C5.mp3",
+    "E5": "keys-E5.mp3",
+    "Gs5": "keys-Gs5.mp3",
+    "C6": "keys-C6.mp3"
+  },
+  "lead": {
+    "C4": "lead-C4.mp3",
+    "E4": "lead-E4.mp3",
+    "Gs4": "lead-Gs4.mp3",
+    "C5": "lead-C5.mp3",
+    "E5": "lead-E5.mp3",
+    "Gs5": "lead-Gs5.mp3",
+    "C6": "lead-C6.mp3",
+    "E6": "lead-E6.mp3",
+    "Gs6": "lead-Gs6.mp3",
+    "C7": "lead-C7.mp3"
+  },
+  "whistle": {
+    "C5": "whistle-C5.mp3",
+    "E5": "whistle-E5.mp3",
+    "Gs5": "whistle-Gs5.mp3",
+    "C6": "whistle-C6.mp3",
+    "E6": "whistle-E6.mp3",
+    "Gs6": "whistle-Gs6.mp3",
+    "C7": "whistle-C7.mp3"
+  },
+  "bells": {
+    "C5": "bells-C5.mp3",
+    "Fs5": "bells-Fs5.mp3",
+    "C6": "bells-C6.mp3",
+    "Fs6": "bells-Fs6.mp3",
+    "C7": "bells-C7.mp3",
+    "Fs7": "bells-Fs7.mp3",
+    "C8": "bells-C8.mp3"
+  },
+  "bass": {
+    "C1": "bass-C1.mp3",
+    "E1": "bass-E1.mp3",
+    "Gs1": "bass-Gs1.mp3",
+    "C2": "bass-C2.mp3",
+    "E2": "bass-E2.mp3",
+    "Gs2": "bass-Gs2.mp3",
+    "C3": "bass-C3.mp3"
+  },
+  "kick": [
+    "kick.mp3"
+  ],
+  "clap": [
+    "clap.mp3"
+  ],
+  "snare": [
+    "snare.mp3"
+  ],
+  "hat": [
+    "hat.mp3"
+  ],
+  "openhat": [
+    "openhat.mp3"
+  ],
+  "shaker": [
+    "shaker.mp3"
+  ]
+}

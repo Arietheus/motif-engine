@@ -4,7 +4,17 @@
     "title": "never home",
     "subtitle": "endless",
     "file": "pieces/never-home.js",
+    "sounds": ["salamander"],
     "about": "A climb to the home note that slips a half step off it, over and over, in a new order every time.",
     "details": ["solo piano", "E♭ · G · B", "6 themes"]
+  },
+  {
+    "id": "skip-rope",
+    "title": "skip rope",
+    "subtitle": "endless",
+    "file": "pieces/skip-rope.js",
+    "sounds": ["toybox"],
+    "about": "Short, bouncing chords and a tune that skips between octaves, in a new order every time.",
+    "details": ["keys, lead, whistle, bells, drums", "148 BPM", "A · B♭ · C · D", "7 themes"]
   }
 ]

@@ -1,23 +1,15 @@
-// motif-engine: loads Strudel and the piano, offers the pieces in pieces/pieces.json in a
-// dropdown, plays the one you pick and draws the notes as they sound.
+// motif-engine: loads Strudel, offers the pieces in pieces/pieces.json in a dropdown,
+// loads the sounds each piece asks for, plays the one you pick and draws the notes as they sound.
 // You don't need to touch this file to change the music: edit the files in pieces/ instead.
 
 // Everything is inside this function so Strudel's own global names (like color) can't replace ours.
 (() => {
 const PIECES_FILE = 'pieces/pieces.json';
-const SAMPLE_DIR = new URL('samples/salamander/', location.href).href;
 
-// The Salamander piano was recorded every 3 half steps (A, C, D#, F#) from A0 to C8.
-// Strudel picks the nearest recorded note and retunes it for the notes in between.
-// "s" stands for sharp in the file names, because # can't be used in a web address.
-const PITCHES = ['A0'];
-for (let octave = 1; octave <= 7; octave++) {
-  PITCHES.push(`C${octave}`, `Ds${octave}`, `Fs${octave}`, `A${octave}`);
-}
-PITCHES.push('C8');
-
-// Strudel sound name -> file prefix in samples/salamander
-const LAYERS = { piano_soft: 'soft', piano: 'mid', piano_loud: 'loud' };
+// Each folder in samples/ is a set of sounds with a sounds.json that maps Strudel sound names
+// to files, e.g. samples/salamander (the piano) or samples/toybox. A piece names the sets it
+// needs in pieces.json ("sounds": ["toybox"]); pieces that don't say get the piano.
+const DEFAULT_SOUNDS = ['salamander'];
 
 const $ = (id) => document.getElementById(id);
 const toggleButton = $('toggle');
@@ -28,7 +20,8 @@ const statusLine = $('status');
 let pieces = [];
 let current = null;
 let playing = false;
-let ready = false;
+let ready = false; // Strudel has started
+let busy = false; // loading sounds
 let lastError = null;
 let startedAt = 0;
 let timer = null;
@@ -85,38 +78,62 @@ async function selectPiece(piece, fromClick = false) {
   if (fromClick) {
     history.replaceState(null, '', `#${piece.id}`);
     if (playing) await play(); // switch straight over
+    else if (ready && !busy && (await loadSoundsFor(piece))) setStatus('Ready');
   }
 }
 
 // ---------- audio ----------
 
-function sampleMap() {
-  const map = {};
-  for (const [sound, prefix] of Object.entries(LAYERS)) {
-    map[sound] = Object.fromEntries(PITCHES.map((p) => [p, `${prefix}-${p}.mp3`]));
+const soundSets = {}; // set name -> promise that resolves once every file is loaded
+
+function loadSoundSet(name) {
+  if (!soundSets[name]) {
+    soundSets[name] = (async () => {
+      const base = new URL(`samples/${name}/`, location.href).href;
+      const res = await fetch(base + 'sounds.json');
+      if (!res.ok) throw new Error(`couldn't read samples/${name}/sounds.json (${res.status})`);
+      const map = await res.json();
+      await strudel.samples(map, base);
+      // Load every file up front so the first notes aren't late or missing.
+      const urls = Object.values(map).flatMap((files) => Object.values(files).map((file) => base + file));
+      const ctx = strudel.getAudioContext();
+      let done = 0;
+      await Promise.all(
+        urls.map((url) =>
+          strudel.loadBuffer(url, ctx).then(() => {
+            done++;
+            setStatus(`Loading the sounds  ${Math.round((done / urls.length) * 100)}%`);
+          }),
+        ),
+      );
+    })();
+    soundSets[name].catch(() => delete soundSets[name]); // let a later try load it again
   }
-  return map;
+  return soundSets[name];
 }
 
-async function loadPiano() {
-  const map = sampleMap();
-  await strudel.samples(map, SAMPLE_DIR);
-  // Load every sample up front so the first notes aren't late or missing.
-  const urls = Object.values(map).flatMap((bank) => Object.values(bank).map((file) => SAMPLE_DIR + file));
-  const ctx = strudel.getAudioContext();
-  let done = 0;
-  await Promise.all(
-    urls.map((url) =>
-      strudel.loadBuffer(url, ctx).then(() => {
-        done++;
-        setStatus(`Loading the piano  ${Math.round((done / urls.length) * 100)}%`);
-      }),
-    ),
-  );
+// Loads the sounds the piece needs; returns false (and shows why) if it can't.
+async function loadSoundsFor(piece) {
+  busy = true;
+  toggleButton.disabled = true;
+  try {
+    await Promise.all((piece.sounds || DEFAULT_SOUNDS).map(loadSoundSet));
+    return true;
+  } catch (err) {
+    console.error(err);
+    setStatus(`Couldn't load the sounds: ${err.message || err}`, true);
+    return false;
+  } finally {
+    busy = false;
+    toggleButton.disabled = false;
+  }
 }
 
 async function play() {
-  if (!ready || !current) return;
+  if (!ready || !current || busy) return;
+  const piece = current;
+  if (!(await loadSoundsFor(piece))) return stop(false);
+  if (piece !== current) return; // another piece was picked while loading
   try {
     await strudel.getAudioContext().resume();
     // Read the piece fresh each time, so edits show up on the next play.
@@ -279,14 +296,12 @@ async function main() {
         console.error(err);
       },
     });
-    await loadPiano();
     ready = true;
-    toggleButton.disabled = false;
     toggleLabel.textContent = 'Play';
-    setStatus('Ready');
+    if (await loadSoundsFor(current)) setStatus('Ready');
   } catch (err) {
     console.error(err);
-    setStatus(`Couldn't load the piano: ${err.message || err}`, true);
+    setStatus(`Couldn't start Strudel: ${err.message || err}`, true);
   }
 }
 

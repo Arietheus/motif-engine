@@ -1,7 +1,7 @@
 {
   "name": "motif-engine",
   "version": "1.0.0",
-  "description": "A music engine that takes a motif and a mood and keeps playing forever. First piece: never home (endless).",
+  "description": "A music engine that takes a motif and a mood and keeps playing forever. Pieces: never home (endless), skip rope (endless).",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
