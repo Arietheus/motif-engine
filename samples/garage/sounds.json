@@ -1,0 +1,62 @@
+{
+  "cowbell": {
+    "C4": "cowbell-C4.mp3",
+    "Fs4": "cowbell-Fs4.mp3",
+    "C5": "cowbell-C5.mp3",
+    "Fs5": "cowbell-Fs5.mp3",
+    "C6": "cowbell-C6.mp3",
+    "Fs6": "cowbell-Fs6.mp3"
+  },
+  "sub": {
+    "C1": "sub-C1.mp3",
+    "Fs1": "sub-Fs1.mp3",
+    "C2": "sub-C2.mp3",
+    "Fs2": "sub-Fs2.mp3",
+    "C3": "sub-C3.mp3"
+  },
+  "dirt": {
+    "C1": "dirt-C1.mp3",
+    "Fs1": "dirt-Fs1.mp3",
+    "C2": "dirt-C2.mp3",
+    "Fs2": "dirt-Fs2.mp3",
+    "C3": "dirt-C3.mp3"
+  },
+  "subdrop": {
+    "C1": "subdrop-C1.mp3",
+    "Fs1": "subdrop-Fs1.mp3",
+    "C2": "subdrop-C2.mp3",
+    "Fs2": "subdrop-Fs2.mp3",
+    "C3": "subdrop-C3.mp3"
+  },
+  "dirtdrop": {
+    "C1": "dirtdrop-C1.mp3",
+    "Fs1": "dirtdrop-Fs1.mp3",
+    "C2": "dirtdrop-C2.mp3",
+    "Fs2": "dirtdrop-Fs2.mp3",
+    "C3": "dirtdrop-C3.mp3"
+  },
+  "reese": {
+    "C2": "reese-C2.mp3",
+    "Fs2": "reese-Fs2.mp3",
+    "C3": "reese-C3.mp3",
+    "Fs3": "reese-Fs3.mp3"
+  },
+  "kick": [
+    "kick.mp3"
+  ],
+  "snare": [
+    "snare.mp3"
+  ],
+  "clap": [
+    "clap.mp3"
+  ],
+  "hat": [
+    "hat.mp3"
+  ],
+  "openhat": [
+    "openhat.mp3"
+  ],
+  "boom": [
+    "boom.mp3"
+  ]
+}

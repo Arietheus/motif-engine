@@ -25,5 +25,14 @@
     "sounds": ["glade"],
     "about": "A fairytale in a minor key that keeps turning to major light, led on by harp, celesta and a wordless choir, in a new order every time.",
     "details": ["guitar, harp, choir, celesta, low strings", "96 BPM in 3", "E · G · A · B minor", "6 themes"]
+  },
+  {
+    "id": "black-ice",
+    "title": "black ice",
+    "subtitle": "endless",
+    "file": "pieces/black-ice.js",
+    "sounds": ["garage"],
+    "about": "Drift phonk: a crushed cowbell riff in a dark minor key over a distorted 808 and a pounding kick, in a new order every time.",
+    "details": ["cowbell, 808, drone, drums", "130 BPM", "C · D · E♭ phrygian", "6 riffs"]
   }
 ]

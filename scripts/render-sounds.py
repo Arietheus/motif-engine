@@ -3,6 +3,7 @@
 
   toybox  the sounds for skip rope (samples/toybox)
   glade   the sounds for will-o'-the-wisp (samples/glade)
+  garage  the sounds for black ice (samples/garage)
 
 Every sound here is synthesised by this script (additive and FM synthesis plus filtered
 noise), so the samples belong to this project and carry its license like any other file.
@@ -315,6 +316,189 @@ def bowed(midi):
     return fade(x * attack, 0.0, 0.8)
 
 
+# ======================== garage (black ice) ========================
+# Drift phonk: a pitched, crushed 808-style cowbell, a distorted 808 bass, a dark detuned
+# drone and hard, dry drums. Distortion makes new overtones, and any that land above half
+# the sample rate fold back down as a thin whine. So every distorted sound is distorted at
+# four times the sample rate, then filtered and brought back down, and the cowbell is kept
+# under about 3.5 kHz so it bites without getting shrill. The hats are plain noise with no
+# ringing partials.
+
+prng = np.random.default_rng(23)  # its own dice, so the other sets come out the same
+
+
+def flat_noise(n):
+    """Noise with an even spectrum: every frequency at the same strength, only the phases are
+    random. Ordinary noise has random peaks in its spectrum, and a drum made from one sample
+    of it repeats those peaks on every hit, which can sound like a faint ringing note."""
+    spec = np.exp(1j * prng.uniform(0, 2 * np.pi, n // 2 + 1))
+    return np.fft.irfft(spec, n)
+
+
+def spectrum_shape(x, response):
+    """Filter x by multiplying its spectrum by response(freqs in Hz)."""
+    spec = np.fft.rfft(x)
+    spec *= response(np.fft.rfftfreq(len(x), 1 / SR))
+    return np.fft.irfft(spec, len(x))
+
+
+def lowpass(cutoff, order=4):
+    return lambda f: 1 / np.sqrt(1 + (f / cutoff) ** (2 * order))
+
+
+def bandpass(centre, q):
+    return lambda f: 1 / np.sqrt(1 + (q * (np.maximum(f, 1) / centre - centre / np.maximum(f, 1))) ** 2)
+
+
+def dirty(x, drive, cutoff, bias=0.0, order=4):
+    """Saturate x without aliasing: go up to 4x the sample rate, tanh, low-pass, come back."""
+    n = len(x)
+    up = np.fft.irfft(np.fft.rfft(x), 4 * n) * 4
+    y = np.tanh(drive * up + bias) - np.tanh(bias)
+    spec = np.fft.rfft(y)[: n // 2 + 1]
+    f = np.fft.rfftfreq(n, 1 / SR)
+    spec *= lowpass(min(cutoff, SR * 0.4), order)(f)
+    return np.fft.irfft(spec, n) / 4
+
+
+def square(f, t, phase=0.0):
+    """A band-limited square wave (odd harmonics only, none near the top of the spectrum)."""
+    out = np.zeros_like(t)
+    for k in range(1, 400, 2):
+        if f * k > SR * 0.45:
+            break
+        out += np.sin(2 * np.pi * f * k * t + k * phase) / k
+    return out
+
+
+def cowbell(midi):
+    """The 808 cowbell, tuned to a note: two square tones about 1:1.48 apart through a
+    band-pass just above the upper one, a sharp hit with a short tail, then crushed and
+    darkened. A second pair a few cents sharp thickens it, like two cowbells at once."""
+    f = hz(midi)
+    t = t_axis(0.75)
+    x = np.zeros_like(t)
+    for cents, level in [(0, 1.0), (9, 0.55)]:
+        r = 2 ** (cents / 1200)
+        x += level * (square(f * r, t, 0.3) + 0.8 * square(f * 1.48 * r, t, 1.1))
+    x = spectrum_shape(x, bandpass(f * 1.6, 2.2))
+    amp = 0.6 * np.exp(-t / 0.018) + 0.4 * np.exp(-t / 0.17)
+    x = normalise(x * amp, 1.0)
+    x = dirty(x, 3.2, 3400, bias=0.15)
+    # distortion flattens the decay, so shape it again afterwards: a clear hit, a short ring
+    x *= 0.3 + 0.7 * np.exp(-t / 0.05)
+    x *= np.exp(-t / 0.22)
+    return fade(x, 0.0008, 0.1)
+
+
+def eight08(midi, drop=0, grit=False):
+    """The 808 bass: a long sine with a little punch of pitch at the start. With drop, it
+    starts that many half steps higher and slides down to the note in under a tenth of a
+    second (slides only ever go down, and only this low, so they can't squeak). grit is the
+    distorted copy that is played on top of the clean one, so the bass is heard on small
+    speakers too."""
+    f = hz(midi)
+    t = t_axis(1.7)
+    bend = 1 + 0.25 * np.exp(-t / 0.012)
+    if drop:
+        bend *= 2 ** (drop / 12 * np.exp(-t / 0.03))
+    phase = 2 * np.pi * np.cumsum(f * bend) / SR
+    amp = np.exp(-t / 0.85) * np.clip(t / 0.003, 0, 1)
+    x = np.sin(phase) * amp
+    if grit:
+        # drive the decaying sine (so it cleans up as it fades), with a bias for warm even
+        # overtones, then keep only what's under about 2.4 kHz
+        x = dirty(x, 14.0, 2400, bias=0.35)
+    return fade(x, 0.0, 0.25)
+
+
+def reese(midi):
+    """A dark drone: two saws a few cents apart that slowly phase against each other, with
+    everything above the first few overtones rolled away."""
+    f = hz(midi)
+    t = t_axis(2.6)
+    x = np.zeros_like(t)
+    for cents in (-13, 11):
+        fr = f * 2 ** (cents / 1200)
+        for k in range(1, 60):
+            if fr * k > 3000:
+                break
+            x += np.sin(2 * np.pi * fr * k * t + prng.uniform(0, 6.28)) / k / (1 + (fr * k / 650) ** 2)
+    x = dirty(normalise(x, 1.0), 1.4, 2200)
+    attack = 0.5 - 0.5 * np.cos(np.pi * np.clip(t / 0.03, 0, 1))
+    return fade(x * attack, 0.0, 0.5)
+
+
+def phonk_kick():
+    """A house kick, driven hard: a fast drop in pitch, a short body and a little click."""
+    t = t_axis(0.45)
+    freq = 48 + 170 * np.exp(-t / 0.028)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t / 0.22)
+    click = spectrum_shape(flat_noise(len(t)), bandpass(3000, 1.2)) * np.exp(-t / 0.0025)
+    x = dirty(body + normalise(click, 0.2), 2.6, 7000)
+    return fade(x, 0.0, 0.04)
+
+
+def phonk_snare():
+    """A crunchy snare: a low tone and noise, pushed into distortion, kept under 9 kHz."""
+    t = t_axis(0.3)
+    tone = np.sin(2 * np.pi * 180 * t) * np.exp(-t / 0.04) + 0.4 * np.sin(2 * np.pi * 290 * t) * np.exp(-t / 0.025)
+    noise = spectrum_shape(flat_noise(len(t)), bandpass(3200, 0.6)) * np.exp(-t / 0.075)
+    x = dirty(0.8 * tone + normalise(noise, 1.0), 2.2, 9000)
+    return fade(x, 0.0, 0.04)
+
+
+def phonk_clap():
+    t = t_axis(0.35)
+    noise = spectrum_shape(flat_noise(len(t)), bandpass(1600, 1.1))
+    env = np.zeros_like(t)
+    for start in (0.0, 0.009, 0.019):
+        env += (t >= start) * np.exp(-np.clip(t - start, 0, None) / 0.005) * (t < start + 0.025)
+    env += (t >= 0.026) * np.exp(-np.clip(t - 0.026, 0, None) / 0.08) * 0.8
+    x = dirty(normalise(noise * env, 1.0), 1.8, 8000)
+    return fade(x, 0.0, 0.04)
+
+
+def noise_hat(length, tau):
+    """Hats are noise only, between about 6 and 11 kHz: no tuned partials that could ring."""
+    t = t_axis(length)
+    noise = spectrum_shape(flat_noise(len(t)), lambda f: bandpass(8500, 1.3)(f) * lowpass(11000)(f))
+    env = np.clip(t / 0.0008, 0, 1) * np.exp(-t / tau)
+    return fade(normalise(noise, 1.0) * env, 0.0, min(0.02, length / 3))
+
+
+def boom():
+    """The impact at the start of a part: a deep falling thud and a burst of dark noise."""
+    t = t_axis(1.6)
+    freq = 34 + 60 * np.exp(-t / 0.08)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t / 0.5)
+    rumble = spectrum_shape(flat_noise(len(t)), lowpass(500, 2)) * np.exp(-t / 0.25)
+    x = dirty(body + normalise(rumble, 0.5), 1.8, 3000)
+    return fade(x, 0.0, 0.3)
+
+
+def render_garage():
+    out = os.path.join(SAMPLES, 'garage')
+    clear(out)
+    sounds = {}
+    # mostly low or short sounds, so MP3 quality 6 keeps the files small without losing much
+    render_pitched(out, sounds, [
+        ('cowbell', cowbell, 60, 90, 6, 0.7),                              # C4 to F#6
+        ('sub', eight08, 24, 48, 6, 0.8),                                  # C1 to C3
+        ('dirt', lambda m: eight08(m, grit=True), 24, 48, 6, 0.7),
+        ('subdrop', lambda m: eight08(m, drop=7), 24, 48, 6, 0.8),
+        ('dirtdrop', lambda m: eight08(m, drop=7, grit=True), 24, 48, 6, 0.7),
+        ('reese', reese, 36, 54, 6, 0.6),                                  # C2 to F#3
+    ], quality=6)
+    drums = {'kick': phonk_kick(), 'snare': phonk_snare(), 'clap': phonk_clap(),
+             'hat': noise_hat(0.07, 0.011), 'openhat': noise_hat(0.3, 0.07), 'boom': boom()}
+    for name, x in drums.items():
+        write_mp3(normalise(x, 0.8), out, f'{name}.mp3', 6)
+        sounds[name] = [f'{name}.mp3']
+    print('drums:', ', '.join(drums))
+    finish(out, sounds)
+
+
 # ---------------- writing files ----------------
 
 def write_mp3(x, out, name, quality=4):
@@ -392,7 +576,7 @@ def render_glade():
     finish(out, sounds)
 
 
-SETS = {'toybox': render_toybox, 'glade': render_glade}
+SETS = {'toybox': render_toybox, 'glade': render_glade, 'garage': render_garage}
 
 
 def main():
