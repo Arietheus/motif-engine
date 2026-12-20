@@ -5,12 +5,13 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "@strudel/web": "1.4.0"
+    "start": "node server.js",
+    "update-strudel": "node scripts/update-strudel.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@strudel/web": "1.4.0"
   }
 }

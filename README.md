@@ -7,31 +7,38 @@ Every 4 bars it picks one of its themes, every 8 bars a key (E♭, G or B) and a
 (hush, warm or full), and it keeps changing the rolling piano underneath. The heart of it is the
 "never home" motif: a climb up to the home note that slips a half step off it.
 
-It runs in your web browser on your own computer, with a real grand piano bundled in, so it
-works offline once it's installed. Listen to [preview.mp3](preview.mp3) for 2½ minutes of it.
+**Listen in your browser:** <https://arietheus.github.io/motif-engine/>
+(press Play, and it keeps going until you stop it). Or hear [preview.mp3](preview.mp3),
+2½ minutes of one stream.
 
-## Run it on Windows
+It uses a real grand piano, bundled in this repo, so it also runs offline on your own computer.
+
+## Run it on your own computer (Windows)
+
+You only need this to play it offline or to try your own changes before you publish them.
 
 1. Install **Node.js** (the LTS version) from [nodejs.org](https://nodejs.org). Keep the default options.
 2. Get this folder onto your computer: either download it as a ZIP from GitHub (green **Code**
    button, then **Download ZIP**) and unzip it, or clone it with Git.
 3. Open the folder in File Explorer, click the address bar, type `cmd` and press Enter.
    A command window opens in that folder.
-4. Type this and press Enter. It downloads Strudel into a `node_modules` folder (you only do this once):
-   ```
-   npm install
-   ```
-5. Then start it:
+4. Start it:
    ```
    npm start
    ```
    Your browser opens at http://localhost:3000. If it doesn't, open that address yourself.
-6. Wait for **Ready**, then press **Play**. Press **Play again** for a new endless stream, or **Stop**.
+5. Wait for **Ready**, then press **Play**. Press **Play again** for a new endless stream, or **Stop**.
 
 To quit, go back to the command window and press `Ctrl+C`.
 If port 3000 is taken, run `set PORT=3001 && npm start` instead.
 
-On a Mac or Linux it's the same, using the Terminal for steps 3 to 5.
+On a Mac or Linux it's the same, using the Terminal for steps 3 and 4.
+There's nothing to install with npm: Strudel is already copied into `vendor/strudel`.
+
+## The website
+
+The site is served by GitHub Pages straight from the `main` branch, so anything you push to
+`main` shows up at the address above a minute or two later.
 
 ## Change the music
 
@@ -67,18 +74,21 @@ Each theme is 4 bars, written in G major. Copy one of the lines in the `themes` 
 | --- | --- |
 | `never-home-endless.js` | The music (Strudel code) |
 | `index.html`, `style.css`, `app.js` | The page: loads Strudel and the piano, then plays the music |
+| `vendor/strudel/` | Strudel's browser bundle (`@strudel/web` 1.4.0), unchanged, with its license |
 | `server.js` | A tiny web server for this folder, started by `npm start` |
+| `scripts/update-strudel.js` | Updates `vendor/strudel` from npm (`npm install`, then `npm run update-strudel`) |
 | `samples/salamander/` | The piano: 30 notes × 3 loudness layers, MP3, about 8 MB |
 | `preview.mp3` | A 2½-minute recording of one stream |
 
-The page needs the small server because browsers won't load sounds from a file opened by double-click.
+On your own computer the page needs the small server, because browsers won't load sounds from a file opened by double-click.
 
 ## Credits and licenses
 
 **Strudel** makes the music run. Strudel is Copyright © 2022 Strudel contributors and is free
 software under the GNU Affero General Public License v3 (AGPL-3.0). Its source code is at
-<https://codeberg.org/uzu/strudel>, and it's installed here from npm as
-[`@strudel/web`](https://www.npmjs.com/package/@strudel/web) version 1.4.0.
+<https://codeberg.org/uzu/strudel>. This repo includes its unchanged browser bundle,
+[`@strudel/web`](https://www.npmjs.com/package/@strudel/web) version 1.4.0, in `vendor/strudel`
+with its license.
 
 **The piano** is the [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3)
 by Alexander Holm, a Yamaha C5, licensed under

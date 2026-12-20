@@ -70,9 +70,6 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => {
   const url = `http://localhost:${PORT}/`;
-  if (!fs.existsSync(path.join(ROOT, 'node_modules', '@strudel', 'web'))) {
-    console.warn('Strudel is not installed yet. Run "npm install" first, then "npm start" again.');
-  }
   console.log(`never home (endless) is running at ${url}`);
   console.log('Press Ctrl+C here to stop it.');
   if (!process.env.NO_OPEN) {
