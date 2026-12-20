@@ -57,9 +57,16 @@ const fullShapes = ['0 4 6 7 9 11 14 11 9 7 6 4', '0 4 7 9 11 14 0 4 7 9 11 16',
 
 // ======== the machinery below - no need to touch it to add themes ========
 
-// a random whole number from 0 to n-1 that changes every `bars` bars
-// (salt keeps the different choices from moving together)
-const every = (bars, n, salt) => irand(n).early(salt).segment(1).slow(bars)
+// a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line
+// (salt keeps the different choices from moving together). It's worked out from the bar's
+// number, so the same SEED always gives the same stream.
+const dice = (k, salt) => {
+  let h = Math.imul((k | 0) ^ Math.round(salt * 1000), 2654435761)
+  h = Math.imul(h ^ (h >>> 15), 2246822519)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+const every = (bars, n, salt) => signal(t => Math.floor(t)).segment(1)
+  .fmap(k => Math.floor(dice(k, salt) * n)).slow(bars)
 
 const DEG = { G: 0, A: 1, B: 2, C: 3, D: 4, E: 5, 'F#': 6 }
 const sing = t => note(mini(t.replaceAll('M', M)))

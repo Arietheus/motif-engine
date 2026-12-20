@@ -87,9 +87,16 @@ const sparkles = ['~ 8 ~ 9 ~ 10', '10 ~ 9 ~ 8 ~', '~ ~ 9 10 ~ 8', '8 ~ ~ 10 ~ 9'
 
 // ======== the machinery below - no need to touch it to add themes ========
 
-// a random whole number from 0 to n-1 that changes every `bars` bars
-// (salt keeps the different choices from moving together)
-const every = (bars, n, salt) => irand(n).early(salt).segment(1).slow(bars)
+// a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line
+// (salt keeps the different choices from moving together). It's worked out from the bar's
+// number, so the same SEED always gives the same stream.
+const dice = (k, salt) => {
+  let h = Math.imul((k | 0) ^ Math.round(salt * 1000), 2654435761)
+  h = Math.imul(h ^ (h >>> 15), 2246822519)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+const every = (bars, n, salt) => signal(t => Math.floor(t)).segment(1)
+  .fmap(k => Math.floor(dice(k, salt) * n)).slow(bars)
 const weighted = (weights, bars, salt) => {
   const bag = weights.flatMap((w, i) => Array(w).fill(i))
   return every(bars, bag.length, salt).fmap(i => bag[i])
