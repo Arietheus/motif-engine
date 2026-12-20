@@ -92,9 +92,7 @@ const dress = (x, sound) => x.add(note(key)).s(sound)
 
 // ---- the tune, on one of four voices ----
 // The themes are written high for the bells; the lead and the whistle play them an octave lower.
-// The lead slides up into a few notes from just below, like a synth with glide.
 const lead = (g) => dress(tune.add(note(-12)), 'lead').clip(.75).release(.06).gain(g)
-  .penv(choose(0, 0, 0, 0, 0, 1, 2)).pattack(.05)
   .delay(.18).delaytime(.304).delayfeedback(.3)
 const whistle = (g) => dress(tune.add(note(-12)), 'whistle').clip(.95).release(.08).gain(g)
   .delay(.18).delaytime(.304).delayfeedback(.3)

@@ -8,7 +8,7 @@ It has two pieces so far, picked from the **Piece** dropdown at the top of the p
   piano underneath. The heart of it is the "never home" motif: a climb up to the home note that
   slips a half step off it.
 - **skip rope (endless)**, bright and bouncy at 148 BPM: short, stuttering electric-piano chords,
-  a gliding lead or a whistle on the tune, bells, bass and drums. Every 4 bars it picks a theme,
+  a bright lead or a whistle on the tune, bells, bass and drums. Every 4 bars it picks a theme,
   every 8 bars how busy the band is (bubble, bounce or shine) and who plays the tune, and every
   16 bars a key (A, B♭, C or D). Its sounds are synthesised from scratch for this project.
 
