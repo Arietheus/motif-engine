@@ -66,7 +66,7 @@ a:hover { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* small mono labels */
-.eyebrow, .wordmark, .topbar-link, .details, .readout, .text-button, .toggle-label, .credits, .piece-list .meta {
+.eyebrow, .wordmark, .topbar-link, .details, .readout, .text-button, .toggle-label, .credits {
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: .08em;
@@ -201,39 +201,43 @@ h1 em {
 }
 #score { display: block; width: 100%; height: clamp(150px, 22vw, 230px); }
 
-/* list of pieces */
-.pieces { margin-top: 48px; }
-.piece-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-.piece-list li { border-bottom: 1px solid var(--rule); }
-.piece-list button {
-  display: grid;
-  grid-template-columns: 3.5rem 1fr auto;
-  align-items: baseline;
+/* piece dropdown */
+.picker {
+  display: flex;
+  align-items: center;
   gap: 16px;
-  width: 100%;
-  padding: 18px 0;
-  border: 0;
-  background: none;
+  margin-bottom: 36px;
+}
+.picker .eyebrow { margin: 0; }
+.select-wrap { position: relative; }
+.select-wrap::after {   /* the arrow */
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+#piece-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 16rem;
+  padding: 9px 44px 9px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
-  font: inherit;
-  text-align: left;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .04em;
   cursor: pointer;
 }
-.piece-list .num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-.piece-list .name { font-size: 1.6rem; font-variation-settings: 'opsz' 48; }
-.piece-list .name em { color: var(--muted); }
-.piece-list .meta { color: var(--muted); }
-.piece-list button:hover .name { color: var(--accent); }
-.piece-list button[aria-current='true'] .num,
-.piece-list button[aria-current='true'] .meta { color: var(--accent); }
-.piece-list .placeholder {
-  display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  gap: 16px;
-  padding: 18px 0;
-  color: var(--muted);
-}
-.piece-list .placeholder .name { font-style: italic; font-size: 1.25rem; }
+#piece-select:hover { border-color: var(--accent); }
+#piece-select option { background: var(--paper); color: var(--ink); }
 
 .credits {
   padding: 28px clamp(20px, 5vw, 56px) 36px;
@@ -246,8 +250,9 @@ h1 em {
 .credits p { margin: 0 0 6px; max-width: 90ch; }
 
 @media (max-width: 560px) {
-  .piece-list button { grid-template-columns: 2.5rem 1fr; }
-  .piece-list .meta { grid-column: 2; }
+  .picker { flex-wrap: wrap; gap: 10px; }
+  #piece-select { min-width: 0; width: 100%; }
+  .select-wrap { flex: 1 1 100%; }
   .toggle-icon { width: 64px; height: 64px; }
   .toggle-icon::after { left: 26px; top: 20px; border-width: 12px 0 12px 19px; }
   .toggle[aria-pressed='true'] .toggle-icon::after { left: 22px; top: 22px; width: 20px; height: 20px; }

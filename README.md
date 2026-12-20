@@ -63,7 +63,7 @@ If something in it breaks, the page shows the error under the buttons.
    }
    ```
    Put a comma between entries. `id` is also the page address for it, like `…/motif-engine/#undertow`.
-3. Reload the page. The new piece shows up in the **Pieces** list.
+3. Reload the page. The new piece shows up in the **Piece** dropdown at the top of the page.
 
 The piano sounds are `piano_soft`, `piano` and `piano_loud`, so any piece can use them.
 
@@ -94,7 +94,7 @@ Each theme is 4 bars, written in G major. Copy one of the lines in the `themes` 
 | --- | --- |
 | `pieces/pieces.json` | The list of pieces the page shows |
 | `pieces/never-home.js` | never home (endless), in Strudel code |
-| `index.html`, `style.css`, `app.js` | The page: lists the pieces, loads Strudel and the piano, plays and draws the notes |
+| `index.html`, `style.css`, `app.js` | The page: offers the pieces in a dropdown, loads Strudel and the piano, plays and draws the notes |
 | `fonts/` | The typefaces Fraunces and IBM Plex Mono, with their licenses |
 | `vendor/strudel/` | Strudel's browser bundle (`@strudel/web` 1.4.0), unchanged, with its license |
 | `server.js` | A tiny web server for this folder, started by `npm start` |

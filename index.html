@@ -6,7 +6,7 @@
   <title>motif-engine</title>
   <meta name="description" content="Endless piano pieces that never play the same way twice.">
   <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -16,6 +16,12 @@
 
   <main>
     <section class="piece">
+      <div class="picker">
+        <label class="eyebrow" for="piece-select">Piece</label>
+        <div class="select-wrap">
+          <select id="piece-select"></select>
+        </div>
+      </div>
       <p class="eyebrow" id="piece-number">No. 01</p>
       <h1 id="piece-title">never home <em>(endless)</em></h1>
       <p class="about" id="piece-about"></p>
@@ -33,11 +39,6 @@
 
     <section class="score-wrap" aria-hidden="true">
       <canvas id="score"></canvas>
-    </section>
-
-    <section class="pieces">
-      <h2 class="eyebrow">Pieces</h2>
-      <ol id="piece-list" class="piece-list"></ol>
     </section>
   </main>
 
@@ -60,6 +61,6 @@
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

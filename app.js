@@ -1,5 +1,5 @@
-// motif-engine: loads Strudel and the piano, lists the pieces in pieces/pieces.json,
-// plays the one you pick and draws the notes as they sound.
+// motif-engine: loads Strudel and the piano, offers the pieces in pieces/pieces.json in a
+// dropdown, plays the one you pick and draws the notes as they sound.
 // You don't need to touch this file to change the music: edit the files in pieces/ instead.
 
 // Everything is inside this function so Strudel's own global names (like color) can't replace ours.
@@ -56,32 +56,27 @@ function showPiece(piece) {
   const details = $('piece-details');
   details.replaceChildren(...(piece.details || []).map((d) => Object.assign(document.createElement('li'), { textContent: d })));
   document.title = `${piece.title}${piece.subtitle ? ` (${piece.subtitle})` : ''} · motif-engine`;
-  for (const button of document.querySelectorAll('.piece-list button')) {
-    button.setAttribute('aria-current', String(button.dataset.id === piece.id));
-  }
+  $('piece-select').value = piece.id;
 }
 
-function renderList() {
-  const list = $('piece-list');
-  list.replaceChildren();
+function renderPicker() {
+  const select = $('piece-select');
+  select.replaceChildren();
   pieces.forEach((piece, i) => {
-    const li = document.createElement('li');
-    const button = document.createElement('button');
-    button.dataset.id = piece.id;
-    button.innerHTML = `<span class="num">${pad(i + 1)}</span><span class="name"></span><span class="meta"></span>`;
-    const name = button.querySelector('.name');
-    name.textContent = piece.title + ' ';
-    if (piece.subtitle) name.append(Object.assign(document.createElement('em'), { textContent: `(${piece.subtitle})` }));
-    button.querySelector('.meta').textContent = (piece.details || [])[0] || '';
-    button.addEventListener('click', () => selectPiece(piece, true));
-    li.append(button);
-    list.append(li);
+    const option = document.createElement('option');
+    option.value = piece.id;
+    option.textContent = `${piece.title}${piece.subtitle ? ` (${piece.subtitle})` : ''}`;
+    select.append(option);
   });
-  // an empty row that says more are on the way
-  const more = document.createElement('li');
-  more.className = 'placeholder';
-  more.innerHTML = `<span class="num">${pad(pieces.length + 1)}</span><span class="name">more pieces on the way</span>`;
-  list.append(more);
+  // a greyed-out entry that says more are on the way
+  const more = document.createElement('option');
+  more.disabled = true;
+  more.textContent = 'more pieces on the way…';
+  select.append(more);
+  select.addEventListener('change', () => {
+    const piece = pieces.find((p) => p.id === select.value);
+    if (piece) selectPiece(piece, true);
+  });
 }
 
 async function selectPiece(piece, fromClick = false) {
@@ -89,7 +84,6 @@ async function selectPiece(piece, fromClick = false) {
   showPiece(piece);
   if (fromClick) {
     history.replaceState(null, '', `#${piece.id}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (playing) await play(); // switch straight over
   }
 }
@@ -261,7 +255,7 @@ function draw() {
 async function main() {
   try {
     pieces = await (await fetch(PIECES_FILE, { cache: 'no-store' })).json();
-    renderList();
+    renderPicker();
     const fromHash = pieces.find((p) => `#${p.id}` === location.hash);
     await selectPiece(fromHash || pieces[0]);
   } catch (err) {
