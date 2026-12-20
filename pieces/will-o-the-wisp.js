@@ -9,7 +9,7 @@ setcpm(96 / 3) // 96 beats a minute, 3 beats a bar
 const SEED = Math.floor(Math.random() * 1000)
 
 // Overall loudness: turn it down if it distorts, up if it's too quiet.
-const VOLUME = .38
+const VOLUME = .35
 
 // ---------- THE THEMES ----------
 // Each theme is 8 bars, written in G minor:  < bar1 bar2 ... bar8 >
@@ -67,15 +67,18 @@ const ENERGY_WEIGHTS = { dusk: 3, glow: 3, bloom: 2, mist: 1 }
 // These count up the current chord: 0 is its low root, 1 the lowest chord note from G3 up,
 // 2 the next chord note above that, and so on (3 steps is about an octave, so 10 is near G6).
 // 6 steps a bar unless it says otherwise.
-// Guitar fingerpicking: one is picked every 4 bars.
-const picking = ['0 3 4 5 4 3', '0 4 3 5 3 4', '0 3 [4 5] 6 5 4', '[0,3] ~ 4 5 6 4', '0 2 4 3 5 3']
-// Harp: a roll from the bottom on the first beat (12 steps a bar, so the roll is quick).
-const rolls = ['[0 2 3 4 5 6] ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', '[0 3 4 5 6 7] ~ ~ ~ ~ ~ ~ ~ [3 4 5 6] ~ ~ ~',
-               '[0 2 3 4 5 6 7 8] ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~']
+// Guitar fingerpicking: one is picked every 4 bars. [2,3] plays two strings at once, and the
+// notes are allowed to ring into each other, so the chord stays whole under the picking.
+const picking = ['0 [2,3] 4 [2,3] 4 [2,3]', '0 ~ [2,3,4] ~ [2,3,4] ~', '[0,2] 3 4 [2,3] 4 3',
+                 '0 [2 3] [4 3] [2 3] [4 3] [2 3]', '[0,3] 2 [3,4] 2 [3,4] 2']
+// Harp: a quick roll from the bottom on the first beat, almost a plain chord
+// (each roll takes half of one of the bar's 12 steps).
+const rolls = ['[[0 2 3 4 5 6] ~] ~@11', '[[0 3 4 5 6 7] ~] ~@7 [[3 4 5 6] ~] ~@3',
+               '[[0 2 3 4 5 6 7 8] ~] ~@11']
 // Harp ripples for bloom, 12 steps a bar.
-const ripples = ['3 4 5 6 7 8 9 8 7 6 5 4', '4 6 5 7 6 8 7 9 8 10 9 7', '3 5 7 9 10 9 7 5 6 8 9 8']
-// The harp sweep in the last bar of a part: up, down, or none.
-const sweep = '<~!7 [~ [2 3 4 5 6 7 8 9 10 11]@2 | ~ [11 10 9 8 7 6 5 4 3 2]@2 | ~]>'
+const ripples = ['3 4 5 6 7 6 5 4 3 4 5 6', '4 5 6 5 4 5 6 7 6 5 4 5', '3 4 5 4 3 4 5 6 5 4 5 6']
+// The harp sweep on the last beat of a part: up, down, or none.
+const sweep = '<~!7 [~@2 [2 3 4 5 6 7 8 9 10 11] | ~@2 [11 10 9 8 7 6 5 4 3 2] | ~]>'
 // Choir chords, held for the bar.
 const softChoir = '[2,3,4]'
 const fullChoir = '[1,2,3,4,5]'
@@ -126,11 +129,11 @@ const choirTune = (g) => hall(dress(tune.add(note(-12)), 'choir')).clip(1.05).re
 const softSinger = weighted([3, 2], 8, 5.21).pick([celestaTune(.62), harpTune(.62)])
 
 // ---- strings, choir and sparkle ----
-const guitar = (g) => glade(dress(onChord(choice(picking, 4, .53)), 'guitar')).clip(2.2).release(.4).gain(g)
+const guitar = (g) => glade(dress(onChord(choice(picking, 4, .53)), 'guitar')).clip(4).release(.5).gain(g)
 const harpRoll = (g) => glade(dress(onChord(choice(rolls, 4, .29)), 'harp'))
-  .clip(40).release(.6).gain(g)
-const harpRipple = (g) => glade(dress(onChord(choice(ripples, 4, 1.37)), 'harp')).clip(5).release(.5).gain(g)
-const harpSweep = (g) => glade(dress(onChord(mini(sweep)), 'harp')).clip(14).release(.6)
+  .clip(80).release(.6).gain(g)
+const harpRipple = (g) => glade(dress(onChord(choice(ripples, 4, 1.37)), 'harp')).clip(8).release(.5).gain(g)
+const harpSweep = (g) => glade(dress(onChord(mini(sweep)), 'harp')).clip(16).release(.6)
   .gain(g)
 const choirPad = (shape, g) => hall(dress(onChord(mini(shape)), 'choir')).attack(.5).clip(1.02).release(1.2).gain(g)
 const pedal = (g) => hall(dress(note('g2').slow(2), 'bowed')).attack(.6).clip(1).release(1.5).gain(g)
