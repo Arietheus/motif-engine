@@ -1,0 +1,107 @@
+// "never home (endless)" - all piano, plays forever and never the same way twice
+// Every 4 bars it picks a theme, every 8 bars a key and a loudness,
+// and it keeps changing the rolling piano underneath.
+setcpm(23)
+
+// SEED decides where the endless stream starts. Random = a new stream every time you press play.
+// Put a number here (like 42) to hear the same stream again, e.g. while you edit a theme.
+const SEED = Math.floor(Math.random() * 1000)
+
+// ---------- THE MOTIF ----------
+// M = the never home motif: climbs to the home note (G), then slips a half step off it.
+// Each time it plays it takes one of these three rhythms at random ( | means "or" ).
+const M = '[[b4 d5 g5 f#5@3] | [b4@2 d5 g5@2 f#5@5] | [b4 d5 g5@3 f#5@3]]'
+
+// ---------- THE THEMES ----------
+// Each theme is 4 bars, written in G major:  < bar1 bar2 bar3 bar4 >
+//   tune:   the right-hand melody. Write M anywhere to play the motif in that bar.
+//           ~ is a rest, @3 holds a note 3 times as long, [a | b] picks a or b at random.
+//   chords: one chord per bar, named by its root (G A B C D E F#). The chord is built from
+//           G major's own notes, so C = C major 7, E = E minor 7, D = D7, B = B minor 7.
+//   weight: how often it gets picked compared with the others (bigger = more often).
+// To add your own theme: copy a line, change the tune and chords, and give it a weight.
+// To hear the motif more or less often, change the weights of the themes that have M in them.
+const themes = [
+  { name: 'never home',        weight: 4, chords: 'C B A E',
+    tune: '<M [~@3 e5@2 d5] [c5@4 b4@2] g4>' },
+  { name: 'never home chorus', weight: 4, chords: 'C D B E',
+    tune: '<M [a5@4 g5@2] [f#5@2 d5@4] [~@2 d5 e5 g5@2]>' },
+  { name: 'turned around',     weight: 3, chords: 'G C A D',
+    tune: '<[g5 f#5 d5 b4@3] M [e5@4 d5@2 | e5@2 d5@4] [b4@2 c5@4]>' },
+  { name: 'drift',             weight: 2, chords: 'A E C D',
+    tune: '<[d5@4 c5@2] [b4@2 a4@4] [g4 a4 b4@4 | g4@2 a4 b4@3] [a4@6 | M]>' },
+  { name: 'lantern',           weight: 2, chords: 'E C D B',
+    tune: '<[e5@2 f#5 g5@3] [a5@4 e5@2] [d5@2 e5 f#5@3 | d5 e5 f#5@4] [b4@6 | M]>' },
+  { name: 'breathe',           weight: 1, chords: 'C D B E',
+    tune: '<~ [~@3 a5@3] ~ [~@3 f#5@3]>' },
+]
+
+// ---------- PIANO SOUNDS ----------
+// Which recorded piano layer each loudness uses. These come from the Salamander Grand Piano
+// in samples/salamander: piano_soft = played gently, piano = medium, piano_loud = played hard.
+// If you paste this file into strudel.cc instead, set all three to 'piano'.
+const PIANO = { hush: 'piano_soft', warm: 'piano', full: 'piano_loud' }
+
+// ---------- KEYS ----------
+// Every 8 bars it picks one of these keys (half steps away from G): Eb, G, B.
+// They are a major third apart, so every key change is the same kind of lift or drop.
+const KEYS = [-4, 0, 4]
+
+// ---------- ROLLING PIANO SHAPES ----------
+// Numbers are steps up the scale from the chord's root (0 root, 2 third, 4 fifth, 6 seventh,
+// 7 root an octave up, 9 third up, 11 fifth up...). One shape is picked every 4 bars.
+const hushShapes = ['0 4 ~ 9@2 4', '[0,4,9]@3 ~ 6@2', '11 9 7 ~ 4@2', '0 ~ 4 6@3']
+const warmShapes = ['0 4 7 9 7 4', '0 7 4 9 4 7', '11 9 7 6 4 2', '0 4 9 [11@2] 7']
+const fullShapes = ['0 4 6 7 9 11 14 11 9 7 6 4', '0 4 7 9 11 14 0 4 7 9 11 16',
+                    '0 4 7 9 11 14@3 11 9 7 4', '0 9 4 11 7 14 9 16 11 14 9 7']
+
+// ======== the machinery below - no need to touch it to add themes ========
+
+// a random whole number from 0 to n-1 that changes every `bars` bars
+// (salt keeps the different choices from moving together)
+const every = (bars, n, salt) => irand(n).early(salt).segment(1).slow(bars)
+
+const DEG = { G: 0, A: 1, B: 2, C: 3, D: 4, E: 5, 'F#': 6 }
+const sing = t => note(mini(t.replaceAll('M', M)))
+const roots = c => mini('<' + c.split(' ').map(x => DEG[x]).join(' ') + '>')
+
+const bag = themes.flatMap((t, i) => Array(t.weight).fill(i))
+const which = every(4, bag.length, 0).fmap(i => bag[i])
+const tune = which.pick(themes.map(t => sing(t.tune)))
+const root = which.pick(themes.map(t => roots(t.chords)))
+const key = every(8, KEYS.length, 3.71).fmap(i => KEYS[i])
+const energy = every(8, 7, 9.13).fmap(i => [0, 0, 1, 1, 1, 2, 2][i]) // 0 hush, 1 warm, 2 full
+
+const piano = (x, sound) => x.add(note(key)).add(note(-.48)).s(sound)
+  .velocity(rand.range(.75, 1)).release(.5).room(.6).roomsize(6)
+
+// melody, sometimes with a soft echo an octave up
+const melody = (pat, g, sound) => piano(pat, sound)
+  .someCyclesBy(.2, x => x.off(1/12, y => y.add(note(12)).velocity(.3)))
+  .clip(1.3).gain(g)
+
+const roll = (shapes, salt, sound) => piano(
+  n(every(4, shapes.length, salt).pick(shapes.map(s => mini(s)))).add(n(root)).scale('G2:major'), sound)
+
+const bass = (octaves, sound) => piano(n(root).scale(octaves ? 'G1:major' : 'G2:major')
+  .add(note(octaves ? "0,12" : "0")), sound)
+
+const hush = stack(
+  melody(tune, .55, PIANO.hush),
+  roll(hushShapes, .29, PIANO.hush).clip(4).gain(.3),
+  bass(false, PIANO.hush).clip(1.1).gain(.42)
+).lpf(1800)
+
+const warm = stack(
+  melody(tune, .62, PIANO.warm),
+  roll(warmShapes, .53, PIANO.warm).clip(4).gain(.36),
+  bass(false, PIANO.warm).clip(1.1).gain(.5)
+).lpf(2600)
+
+const full = stack(
+  melody(tune.add(note("0,-12")), .78, PIANO.full),
+  roll(fullShapes, .87, PIANO.full).clip(3).gain(.38),
+  bass(true, PIANO.full).clip(1.05).gain(.62)
+).lpf(5000)
+
+energy.pick([hush, warm, full]).early(SEED * 8)

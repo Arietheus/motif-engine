@@ -1,0 +1,94 @@
+# motif-engine
+
+A music engine that takes a motif and a mood and keeps playing forever, never the same way twice.
+Its first piece is **never home (endless)**, an all-piano piece.
+
+Every 4 bars it picks one of its themes, every 8 bars a key (E♭, G or B) and a loudness
+(hush, warm or full), and it keeps changing the rolling piano underneath. The heart of it is the
+"never home" motif: a climb up to the home note that slips a half step off it.
+
+It runs in your web browser on your own computer, with a real grand piano bundled in, so it
+works offline once it's installed. Listen to [preview.mp3](preview.mp3) for 2½ minutes of it.
+
+## Run it on Windows
+
+1. Install **Node.js** (the LTS version) from [nodejs.org](https://nodejs.org). Keep the default options.
+2. Get this folder onto your computer: either download it as a ZIP from GitHub (green **Code**
+   button, then **Download ZIP**) and unzip it, or clone it with Git.
+3. Open the folder in File Explorer, click the address bar, type `cmd` and press Enter.
+   A command window opens in that folder.
+4. Type this and press Enter. It downloads Strudel into a `node_modules` folder (you only do this once):
+   ```
+   npm install
+   ```
+5. Then start it:
+   ```
+   npm start
+   ```
+   Your browser opens at http://localhost:3000. If it doesn't, open that address yourself.
+6. Wait for **Ready**, then press **Play**. Press **Play again** for a new endless stream, or **Stop**.
+
+To quit, go back to the command window and press `Ctrl+C`.
+If port 3000 is taken, run `set PORT=3001 && npm start` instead.
+
+On a Mac or Linux it's the same, using the Terminal for steps 3 to 5.
+
+## Change the music
+
+All the music is in [`never-home-endless.js`](never-home-endless.js). It's ordinary
+[Strudel](https://strudel.cc) code with comments explaining each part. Edit it in any text
+editor, save, and press **Play again** in the browser: the page reads the file fresh each time.
+If something in it breaks, the page shows the error under the buttons.
+
+### Add a theme
+
+Each theme is 4 bars, written in G major. Copy one of the lines in the `themes` list and change it:
+
+```js
+{ name: 'my theme', weight: 2, chords: 'C D B E',
+  tune: '<M [a5@4 g5@2] [f#5@2 d5@4] [b4@6]>' },
+```
+
+- **tune**: the melody, one bar per group inside `< >`. `M` plays the never home motif in that bar,
+  `~` is a rest, `@3` holds a note 3 times as long, and `[a | b]` picks `a` or `b` at random.
+- **chords**: one chord per bar, named by its root (`G A B C D E F#`).
+- **weight**: how often the theme gets picked compared with the others. Bigger means more often.
+
+### Other things to try
+
+- Set `SEED` to a number (like `42`) to hear the same stream every time while you edit.
+- Change `KEYS` to use other keys, or `setcpm(23)` to change the speed.
+- `PIANO` picks which recorded loudness of the piano each section uses (soft, medium or hard).
+  The code also plays on [strudel.cc](https://strudel.cc) if you set all three to `'piano'`.
+
+## What's in here
+
+| File | What it does |
+| --- | --- |
+| `never-home-endless.js` | The music (Strudel code) |
+| `index.html`, `style.css`, `app.js` | The page: loads Strudel and the piano, then plays the music |
+| `server.js` | A tiny web server for this folder, started by `npm start` |
+| `samples/salamander/` | The piano: 30 notes × 3 loudness layers, MP3, about 8 MB |
+| `preview.mp3` | A 2½-minute recording of one stream |
+
+The page needs the small server because browsers won't load sounds from a file opened by double-click.
+
+## Credits and licenses
+
+**Strudel** makes the music run. Strudel is Copyright © 2022 Strudel contributors and is free
+software under the GNU Affero General Public License v3 (AGPL-3.0). Its source code is at
+<https://codeberg.org/uzu/strudel>, and it's installed here from npm as
+[`@strudel/web`](https://www.npmjs.com/package/@strudel/web) version 1.4.0.
+
+**The piano** is the [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3)
+by Alexander Holm, a Yamaha C5, licensed under
+[Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) (CC BY 3.0).
+The samples come from the [sfzinstruments copy](https://github.com/sfzinstruments/SalamanderGrandPiano).
+For this project they were cut down: 3 of the 16 loudness layers (6, 10 and 14), each note
+shortened to 7 seconds with a fade-out, made slightly louder or quieter per layer, and converted
+from FLAC to MP3. See [`samples/salamander/README.md`](samples/salamander/README.md).
+
+**This project** is licensed under the GNU AGPL-3.0 (or any later version), the same as Strudel.
+See [LICENSE](LICENSE). In short, you can share and change it, but if you share it (or run it
+for others over a network), you have to share your source code under the same license too.
+The piano samples keep their own CC BY 3.0 license.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>never home (endless)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>never home <span>(endless)</span></h1>
+    <p class="blurb">An all-piano piece that keeps playing forever and never the same way twice.</p>
+
+    <div class="controls">
+      <button id="play" disabled>Loading piano…</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+    <p id="status" role="status">Loading the piano samples…</p>
+
+    <footer>
+      <p>
+        Made with <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>
+        (<a href="https://codeberg.org/uzu/strudel" target="_blank" rel="noopener">source</a>,
+        AGPL-3.0, Copyright © 2022 Strudel contributors).
+        Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano V3</a>
+        by Alexander Holm, CC BY 3.0, trimmed to three loudness layers.
+      </p>
+      <p>This program is free software under the GNU AGPL-3.0. Its full source code is in this
+        folder; see README.md and LICENSE.</p>
+    </footer>
+  </main>
+
+  <!-- Strudel, installed by "npm install" -->
+  <script src="node_modules/@strudel/web/dist/index.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

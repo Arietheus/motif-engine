@@ -1,0 +1,16 @@
+{
+  "name": "motif-engine",
+  "version": "1.0.0",
+  "description": "A music engine that takes a motif and a mood and keeps playing forever. First piece: never home (endless).",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@strudel/web": "1.4.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
