@@ -3,32 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>never home (endless) · motif-engine</title>
+  <title>motif-engine</title>
+  <meta name="description" content="Endless piano pieces that never play the same way twice.">
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header class="topbar">
+    <span class="wordmark">motif-engine</span>
+    <a class="topbar-link" href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">source ↗</a>
+  </header>
+
   <main>
-    <h1>never home <span>(endless)</span></h1>
-    <p class="blurb">An all-piano piece that keeps playing forever and never the same way twice.</p>
+    <section class="piece">
+      <p class="eyebrow" id="piece-number">No. 01</p>
+      <h1 id="piece-title">never home <em>(endless)</em></h1>
+      <p class="about" id="piece-about"></p>
+      <ul class="details" id="piece-details"></ul>
 
-    <div class="controls">
-      <button id="play" disabled>Loading piano…</button>
-      <button id="stop" disabled>Stop</button>
-    </div>
-    <p id="status" role="status">Loading the piano samples…</p>
+      <div class="transport">
+        <button id="toggle" class="toggle" disabled aria-pressed="false">
+          <span class="toggle-icon" aria-hidden="true"></span>
+          <span class="toggle-label">Loading</span>
+        </button>
+        <button id="reshuffle" class="text-button" disabled hidden>New stream</button>
+        <p class="readout" id="status" role="status">Loading the piano…</p>
+      </div>
+    </section>
 
-    <footer>
-      <p>
-        Made with <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>
-        (<a href="https://codeberg.org/uzu/strudel" target="_blank" rel="noopener">source</a>,
-        AGPL-3.0, Copyright © 2022 Strudel contributors).
-        Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano V3</a>
-        by Alexander Holm, CC BY 3.0, trimmed to three loudness layers.
-      </p>
-      <p>This program is free software under the GNU AGPL-3.0.
-        <a href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">Source code</a>.</p>
-    </footer>
+    <section class="score-wrap" aria-hidden="true">
+      <canvas id="score"></canvas>
+    </section>
+
+    <section class="pieces">
+      <h2 class="eyebrow">Pieces</h2>
+      <ol id="piece-list" class="piece-list"></ol>
+    </section>
   </main>
+
+  <footer class="credits">
+    <p>
+      Played with <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>,
+      © 2022 Strudel contributors, GNU AGPL-3.0
+      (<a href="https://codeberg.org/uzu/strudel" target="_blank" rel="noopener">source</a>).
+      Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano V3</a>
+      by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>,
+      trimmed to three loudness layers.
+      Type: Fraunces and IBM Plex Mono, SIL Open Font License 1.1.
+    </p>
+    <p>
+      motif-engine is free software under the
+      <a href="https://github.com/Arietheus/motif-engine/blob/main/LICENSE" target="_blank" rel="noopener">GNU AGPL-3.0</a>.
+      <a href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">Source code</a>.
+    </p>
+  </footer>
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>

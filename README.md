@@ -42,10 +42,30 @@ The site is served by GitHub Pages straight from the `main` branch, so anything 
 
 ## Change the music
 
-All the music is in [`never-home-endless.js`](never-home-endless.js). It's ordinary
-[Strudel](https://strudel.cc) code with comments explaining each part. Edit it in any text
-editor, save, and press **Play again** in the browser: the page reads the file fresh each time.
+Each piece is one file in the [`pieces`](pieces) folder. never home is
+[`pieces/never-home.js`](pieces/never-home.js): ordinary [Strudel](https://strudel.cc) code with
+comments explaining each part. Edit it in any text editor, save, and press **Play** (or
+**New stream**) in the browser: the page reads the file fresh each time.
 If something in it breaks, the page shows the error under the buttons.
+
+### Add a new piece
+
+1. Copy `pieces/never-home.js` to a new file in `pieces`, for example `pieces/undertow.js`, and change the music.
+2. Add an entry for it to [`pieces/pieces.json`](pieces/pieces.json):
+   ```json
+   {
+     "id": "undertow",
+     "title": "undertow",
+     "subtitle": "endless",
+     "file": "pieces/undertow.js",
+     "about": "One sentence about how it feels.",
+     "details": ["solo piano", "D minor"]
+   }
+   ```
+   Put a comma between entries. `id` is also the page address for it, like `…/motif-engine/#undertow`.
+3. Reload the page. The new piece shows up in the **Pieces** list.
+
+The piano sounds are `piano_soft`, `piano` and `piano_loud`, so any piece can use them.
 
 ### Add a theme
 
@@ -72,8 +92,10 @@ Each theme is 4 bars, written in G major. Copy one of the lines in the `themes` 
 
 | File | What it does |
 | --- | --- |
-| `never-home-endless.js` | The music (Strudel code) |
-| `index.html`, `style.css`, `app.js` | The page: loads Strudel and the piano, then plays the music |
+| `pieces/pieces.json` | The list of pieces the page shows |
+| `pieces/never-home.js` | never home (endless), in Strudel code |
+| `index.html`, `style.css`, `app.js` | The page: lists the pieces, loads Strudel and the piano, plays and draws the notes |
+| `fonts/` | The typefaces Fraunces and IBM Plex Mono, with their licenses |
 | `vendor/strudel/` | Strudel's browser bundle (`@strudel/web` 1.4.0), unchanged, with its license |
 | `server.js` | A tiny web server for this folder, started by `npm start` |
 | `scripts/update-strudel.js` | Updates `vendor/strudel` from npm (`npm install`, then `npm run update-strudel`) |
@@ -101,4 +123,5 @@ from FLAC to MP3. See [`samples/salamander/README.md`](samples/salamander/README
 **This project** is licensed under the GNU AGPL-3.0 (or any later version), the same as Strudel.
 See [LICENSE](LICENSE). In short, you can share and change it, but if you share it (or run it
 for others over a network), you have to share your source code under the same license too.
-The piano samples keep their own CC BY 3.0 license.
+The piano samples keep their own CC BY 3.0 license, and the fonts in `fonts/` keep the
+SIL Open Font License 1.1 (Fraunces © The Fraunces Project Authors; IBM Plex Mono © IBM Corp.).

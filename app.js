@@ -1,7 +1,10 @@
-// Loads Strudel and the local piano samples, then plays never-home-endless.js.
-// You don't need to touch this file to change the music: edit never-home-endless.js instead.
+// motif-engine: loads Strudel and the piano, lists the pieces in pieces/pieces.json,
+// plays the one you pick and draws the notes as they sound.
+// You don't need to touch this file to change the music: edit the files in pieces/ instead.
 
-const GENERATOR_FILE = 'never-home-endless.js';
+// Everything is inside this function so Strudel's own global names (like color) can't replace ours.
+(() => {
+const PIECES_FILE = 'pieces/pieces.json';
 const SAMPLE_DIR = new URL('samples/salamander/', location.href).href;
 
 // The Salamander piano was recorded every 3 half steps (A, C, D#, F#) from A0 to C8.
@@ -16,14 +19,82 @@ PITCHES.push('C8');
 // Strudel sound name -> file prefix in samples/salamander
 const LAYERS = { piano_soft: 'soft', piano: 'mid', piano_loud: 'loud' };
 
-const playButton = document.getElementById('play');
-const stopButton = document.getElementById('stop');
-const statusLine = document.getElementById('status');
+const $ = (id) => document.getElementById(id);
+const toggleButton = $('toggle');
+const toggleLabel = toggleButton.querySelector('.toggle-label');
+const reshuffleButton = $('reshuffle');
+const statusLine = $('status');
+
+let pieces = [];
+let current = null;
+let playing = false;
+let ready = false;
+let lastError = null;
+let startedAt = 0;
+let timer = null;
 
 function setStatus(text, isError = false) {
   statusLine.textContent = text;
   statusLine.classList.toggle('error', isError);
 }
+
+// ---------- pieces ----------
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function showPiece(piece) {
+  const index = pieces.indexOf(piece);
+  $('piece-number').textContent = `No. ${pad(index + 1)}`;
+  const title = $('piece-title');
+  title.textContent = piece.title + ' ';
+  if (piece.subtitle) {
+    const em = document.createElement('em');
+    em.textContent = `(${piece.subtitle})`;
+    title.append(em);
+  }
+  $('piece-about').textContent = piece.about || '';
+  const details = $('piece-details');
+  details.replaceChildren(...(piece.details || []).map((d) => Object.assign(document.createElement('li'), { textContent: d })));
+  document.title = `${piece.title}${piece.subtitle ? ` (${piece.subtitle})` : ''} · motif-engine`;
+  for (const button of document.querySelectorAll('.piece-list button')) {
+    button.setAttribute('aria-current', String(button.dataset.id === piece.id));
+  }
+}
+
+function renderList() {
+  const list = $('piece-list');
+  list.replaceChildren();
+  pieces.forEach((piece, i) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.dataset.id = piece.id;
+    button.innerHTML = `<span class="num">${pad(i + 1)}</span><span class="name"></span><span class="meta"></span>`;
+    const name = button.querySelector('.name');
+    name.textContent = piece.title + ' ';
+    if (piece.subtitle) name.append(Object.assign(document.createElement('em'), { textContent: `(${piece.subtitle})` }));
+    button.querySelector('.meta').textContent = (piece.details || [])[0] || '';
+    button.addEventListener('click', () => selectPiece(piece, true));
+    li.append(button);
+    list.append(li);
+  });
+  // an empty row that says more are on the way
+  const more = document.createElement('li');
+  more.className = 'placeholder';
+  more.innerHTML = `<span class="num">${pad(pieces.length + 1)}</span><span class="name">more pieces on the way</span>`;
+  list.append(more);
+}
+
+async function selectPiece(piece, fromClick = false) {
+  current = piece;
+  showPiece(piece);
+  if (fromClick) {
+    history.replaceState(null, '', `#${piece.id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (playing) await play(); // switch straight over
+  }
+}
+
+// ---------- audio ----------
 
 function sampleMap() {
   const map = {};
@@ -36,7 +107,6 @@ function sampleMap() {
 async function loadPiano() {
   const map = sampleMap();
   await strudel.samples(map, SAMPLE_DIR);
-
   // Load every sample up front so the first notes aren't late or missing.
   const urls = Object.values(map).flatMap((bank) => Object.values(bank).map((file) => SAMPLE_DIR + file));
   const ctx = strudel.getAudioContext();
@@ -45,62 +115,191 @@ async function loadPiano() {
     urls.map((url) =>
       strudel.loadBuffer(url, ctx).then(() => {
         done++;
-        setStatus(`Loading the piano samples… ${done} of ${urls.length}`);
+        setStatus(`Loading the piano  ${Math.round((done / urls.length) * 100)}%`);
       }),
     ),
   );
 }
 
-let lastError = null;
+async function play() {
+  if (!ready || !current) return;
+  try {
+    await strudel.getAudioContext().resume();
+    // Read the piece fresh each time, so edits show up on the next play.
+    const res = await fetch(current.file, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`couldn't read ${current.file} (${res.status})`);
+    const code = await res.text();
+    lastError = null;
+    await strudel.evaluate(code);
+    if (lastError) throw lastError;
+    playing = true;
+    startedAt = performance.now();
+    updateTransport();
+  } catch (err) {
+    console.error(err);
+    stop(false);
+    setStatus(`Something in ${current.file} went wrong:\n${err.message || err}`, true);
+  }
+}
+
+function stop(say = true) {
+  if (ready) strudel.hush();
+  playing = false;
+  updateTransport();
+  if (say) setStatus('Stopped');
+}
+
+function updateTransport() {
+  toggleButton.setAttribute('aria-pressed', String(playing));
+  toggleLabel.textContent = playing ? 'Stop' : 'Play';
+  reshuffleButton.disabled = !playing;
+  reshuffleButton.hidden = !playing;
+  clearInterval(timer);
+  if (playing) {
+    const tick = () => {
+      const s = Math.floor((performance.now() - startedAt) / 1000);
+      setStatus(`Playing  ${pad(Math.floor(s / 60))}:${pad(s % 60)}`);
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+}
+
+toggleButton.addEventListener('click', () => (playing ? stop() : play()));
+reshuffleButton.addEventListener('click', () => play()); // a new random stream of the same piece
+
+// ---------- the moving score ----------
+
+const canvas = $('score');
+const g = canvas.getContext('2d');
+const SPAN = 14; // seconds shown across the width
+const LOW = 26; // lowest and highest MIDI notes drawn
+const HIGH = 98;
+let notes = [];
+
+function noteNumber(value) {
+  let m = value.note ?? value.n;
+  if (typeof m === 'string') {
+    try { m = strudel.noteToMidi(m); } catch { return null; }
+  }
+  return typeof m === 'number' && isFinite(m) ? m : null;
+}
+
+function remember(hap, time, cps) {
+  const v = hap.value || {};
+  const midi = noteNumber(v);
+  if (midi == null || !hap.hasOnset?.()) return;
+  notes.push({
+    time,
+    midi,
+    level: Math.min(1, (v.gain ?? 1) * (v.velocity ?? 1) * 1.6),
+    length: Math.min(3, (hap.duration * (v.clip ?? 1)) / cps),
+  });
+}
+
+function color(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function draw() {
+  const ratio = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  const ink = color('--ink');
+  const rule = color('--rule');
+  const accent = color('--accent');
+
+  // five staff lines
+  g.strokeStyle = rule;
+  g.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const y = Math.round(h * (0.3 + i * 0.1)) + 0.5;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+    g.stroke();
+  }
+
+  if (ready) {
+    const now = strudel.getAudioContext().currentTime;
+    const pxPerSec = w / SPAN;
+    const yOf = (m) => h - 14 - ((m - LOW) / (HIGH - LOW)) * (h - 28);
+    notes = notes.filter((n) => now - n.time < SPAN + 3);
+    for (const n of notes) {
+      if (n.time > now) continue; // not heard yet
+      const x = w - 24 - (now - n.time) * pxPerSec;
+      const y = yOf(n.midi);
+      const fresh = now - n.time < 0.6;
+      const melody = n.midi >= 70;
+      g.globalAlpha = 0.25 + n.level * 0.75;
+      g.strokeStyle = g.fillStyle = melody || fresh ? accent : ink;
+      g.lineWidth = 1.25;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + n.length * pxPerSec, y);
+      g.globalAlpha *= 0.45; // tails lighter than note heads
+      g.stroke();
+      g.globalAlpha = 0.25 + n.level * 0.75;
+      g.beginPath();
+      g.ellipse(x, y, 4.5, 3.4, -0.35, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---------- start ----------
 
 async function main() {
+  try {
+    pieces = await (await fetch(PIECES_FILE, { cache: 'no-store' })).json();
+    renderList();
+    const fromHash = pieces.find((p) => `#${p.id}` === location.hash);
+    await selectPiece(fromHash || pieces[0]);
+  } catch (err) {
+    console.error(err);
+    setStatus(`Couldn't read ${PIECES_FILE}: ${err.message || err}`, true);
+    return;
+  }
+  requestAnimationFrame(draw);
   try {
     await initStrudel({
       // Give Strudel its own audio context. Without this, @strudel/web 1.4.0 closes the
       // context it just made and nothing plays.
       audioContext: new AudioContext(),
+      // play each note, and remember it for the drawing
+      onSchedule: (hap, time, cps) => {
+        remember(hap, time, cps);
+        return strudel.webaudioOutput(hap, time, cps);
+      },
       onEvalError: (err) => {
         lastError = err;
         console.error(err);
       },
     });
     await loadPiano();
-    setStatus('Ready. Press Play.');
-    playButton.textContent = 'Play';
-    playButton.disabled = false;
+    ready = true;
+    toggleButton.disabled = false;
+    toggleLabel.textContent = 'Play';
+    setStatus('Ready');
   } catch (err) {
     console.error(err);
     setStatus(`Couldn't load the piano: ${err.message || err}`, true);
   }
 }
 
-playButton.addEventListener('click', async () => {
-  playButton.disabled = true;
-  try {
-    await strudel.getAudioContext().resume();
-    // Read the generator fresh each time, so edits show up on the next Play.
-    const res = await fetch(GENERATOR_FILE, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`couldn't read ${GENERATOR_FILE} (${res.status})`);
-    const code = await res.text();
-    lastError = null;
-    await strudel.evaluate(code);
-    if (lastError) throw lastError;
-    setStatus('Playing. Every press of Play starts a new endless stream.');
-    stopButton.disabled = false;
-  } catch (err) {
-    console.error(err);
-    setStatus(`Something in ${GENERATOR_FILE} went wrong:\n${err.message || err}`, true);
-  } finally {
-    playButton.disabled = false;
-    playButton.textContent = 'Play again';
-  }
-});
-
-stopButton.addEventListener('click', () => {
-  strudel.hush();
-  stopButton.disabled = true;
-  playButton.textContent = 'Play';
-  setStatus('Stopped.');
+window.addEventListener('hashchange', () => {
+  const piece = pieces.find((p) => `#${p.id}` === location.hash);
+  if (piece && piece !== current) selectPiece(piece, true);
 });
 
 main();
+})();
