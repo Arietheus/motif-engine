@@ -15,10 +15,11 @@ It has four pieces so far, picked from the **Piece** dropdown at the top of the 
   chords: fingerpicked guitar, harp rolls and sweeps, a wordless "ah" choir, a celesta and low
   strings. Every 8 bars it picks a theme and how full it is (dusk, glow, bloom or mist), and every
   16 bars a key (E, G, A or B minor). Its sounds are synthesised from scratch for this project too.
-- **black ice (endless)**, drift phonk at 130 BPM: a crushed, pitched cowbell riff in a dark
-  phrygian minor over a distorted 808, a four-on-the-floor kick, claps on 2 and 4, rolling hats
-  and a drone that pumps around the kick. Every 8 bars it picks a part (the drop, a switch with
-  the riff up an octave or a second riff, a half-time part or a break), every 16 bars a riff and
+- **black ice (endless)**, drift phonk at 145 BPM: a crushed, pitched cowbell riff in a dark
+  phrygian minor that stutters and jumps octaves, over a distorted 808 on every kick, a
+  four-on-the-floor kick, claps on 2 and 4, rolling hats and a drone that pumps around the kick.
+  Every 8 bars it picks a part (the drop, a switch with the riff up an octave or a second riff,
+  a rush with the 808 bouncing in octaves, a half-time part or a break), every 16 bars a riff and
   every 32 bars a key (C, D or E♭). Its sounds are synthesised from scratch for this project as well.
 
 **Listen in your browser:** <https://arietheus.github.io/motif-engine/>
@@ -146,7 +147,8 @@ parts and the roots its 808 sits on; see the top of [`pieces/black-ice.js`](piec
 - Set `SEED` to a number (like `42`) to hear the same stream every time while you edit.
 - Change `KEYS` to use other keys, or `setcpm(…)` to change the speed.
 - In skip rope, `ENERGY_WEIGHTS` sets how often each section comes up, and `VOLUME` its overall loudness.
-  In black ice, `PART_WEIGHTS` does the same for its parts, and `SLIDES` sets how often the 808 slides.
+  In black ice, `PART_WEIGHTS` does the same for its parts, `CHAOS` sets how wild the cowbell gets,
+  and `SLIDES` how often the 808 slides.
 - `PIANO` picks which recorded loudness of the piano each section uses (soft, medium or hard).
   The code also plays on [strudel.cc](https://strudel.cc) if you set all three to `'piano'`.
 

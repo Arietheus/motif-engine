@@ -403,7 +403,8 @@ def eight08(midi, drop=0, grit=False):
     if drop:
         bend *= 2 ** (drop / 12 * np.exp(-t / 0.03))
     phase = 2 * np.pi * np.cumsum(f * bend) / SR
-    amp = np.exp(-t / 0.85) * np.clip(t / 0.003, 0, 1)
+    # a slow fade, so a held 808 stays solid under the beat instead of dying away
+    amp = np.exp(-t / 2.5) * np.clip(t / 0.003, 0, 1)
     x = np.sin(phase) * amp
     if grit:
         # drive the decaying sine (so it cleans up as it fades), with a bias for warm even

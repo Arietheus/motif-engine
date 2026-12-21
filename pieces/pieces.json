@@ -36,7 +36,7 @@
     "file": "pieces/black-ice.js",
     "key": "D phrygian",
     "sounds": ["garage"],
-    "about": "Drift phonk: a crushed cowbell riff in a dark minor key over a distorted 808 and a pounding kick, in a new order every time.",
-    "details": ["cowbell, 808, drone, drums", "130 BPM", "C · D · E♭ phrygian", "6 riffs"]
+    "about": "Drift phonk: a crushed cowbell riff that stutters and leaps in a dark minor key, over a distorted 808 and a pounding kick, in a new order every time.",
+    "details": ["cowbell, 808, drone, drums", "145 BPM", "C · D · E♭ phrygian", "6 riffs"]
   }
 ]
