@@ -154,6 +154,6 @@ const full = stack(
   melody(tune.add(note("0,-12")), .78, PIANO.full),
   roll(fullShapes, .87, PIANO.full).clip(3).gain(.38),
   bass(true, PIANO.full).clip(1.05).gain(.62)
-).lpf(5000)
+).lpf(5000).mul(gain(.6)) // full is played hard: brought down so it doesn't go over full volume
 
 energy.pick([hush, warm, full]).early(SEED * SET_BARS)
