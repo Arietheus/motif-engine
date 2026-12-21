@@ -5,6 +5,8 @@
 // the 808 line, the hat rolls and the fills. The cowbell never plays a riff quite the same way
 // twice: some notes stutter or jump an octave, more so in the rush.
 // All the sounds are made from scratch for this piece (samples/garage), not Strudel's own.
+// Its twelve riffs come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(145 / 4) // 145 beats a minute, 4 beats a bar
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -22,27 +24,56 @@ const VOLUME = .26
 //   answer: a second riff for the switch parts, the same length.
 //   roots:  where the 808 and the drone sit, two per bar (one per half bar).
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 // To add your own: copy a line, change the notes, and give it a weight.
 const themes = [
-  { name: 'black ice', weight: 4, roots: '<[d d] [bb a]>',
+  // set 1
+  { name: 'black ice', set: 1, weight: 4, roots: '<[d d] [bb a]>',
     riff:   '<[d5 ~ ~ d5 ~ ~ d5 ~ eb5 ~ ~ d5 ~ ~ a4 ~] [bb4 ~ ~ bb4 ~ ~ a4 ~ ~ ~ a4 ~ bb4 ~ ~ ~]>',
     answer: '<[f5 ~ ~ eb5 ~ ~ d5 ~ eb5 ~ ~ f5 ~ ~ a5 ~] [g5 ~ ~ f5 ~ ~ eb5 ~ ~ ~ d5 ~ eb5 ~ ~ ~]>' },
-  { name: 'tail lights', weight: 3, roots: '<[d d] [g a]>',
+  { name: 'tail lights', set: 1, weight: 3, roots: '<[d d] [g a]>',
     riff:   '<[d5 ~ d5 ~ eb5 ~ d5 ~ a4 ~ bb4 ~] [a4 ~ a4 ~ bb4 ~ c5 ~ bb4 ~ a4 ~]>',
     answer: '<[a5 ~ a5 ~ bb5 ~ a5 ~ f5 ~ eb5 ~] [d5 ~ d5 ~ eb5 ~ f5 ~ eb5 ~ d5 ~]>' },
-  { name: 'night shift', weight: 3, roots: '<[d d] [bb a]>',
+  { name: 'cold start', set: 1, weight: 3, roots: '<[d d] [c bb]>',
+    riff:   '<[d5 ~ d5 d5 ~ ~ eb5 ~ d5 ~ ~ c5 ~ ~ a4 ~] [bb4 ~ bb4 bb4 ~ ~ c5 ~ bb4 ~ ~ a4 ~ ~ ~ ~]>',
+    answer: '<[a5 ~ a5 a5 ~ ~ bb5 ~ a5 ~ ~ g5 ~ ~ f5 ~] [g5 ~ g5 g5 ~ ~ a5 ~ g5 ~ ~ f5 ~ ~ eb5 ~]>' },
+  { name: 'smoke signal', set: 1, weight: 2, roots: '<[d d] [g g]>',
+    riff:   '<[d5 ~ ~ ~ ~ ~ d5 ~ ~ ~ eb5 ~ ~ ~ d5 ~] [g4 ~ ~ ~ ~ ~ g4 ~ ~ ~ a4 ~ ~ ~ bb4 ~]>',
+    answer: '<[f5 ~ ~ ~ ~ ~ eb5 ~ ~ ~ d5 ~ ~ ~ eb5 ~] [d5 ~ ~ ~ ~ ~ c5 ~ ~ ~ bb4 ~ ~ ~ a4 ~]>' },
+  // set 2
+  { name: 'night shift', set: 2, weight: 3, roots: '<[d d] [bb a]>',
     riff:   '<[~ ~ d5 ~ ~ ~ d5 ~ ~ ~ eb5 ~ ~ ~ f5 ~] [~ ~ eb5 ~ ~ ~ d5 ~ ~ ~ bb4 ~ ~ ~ a4 ~]>',
     answer: '<[~ ~ a5 ~ ~ ~ a5 ~ ~ ~ bb5 ~ ~ ~ a5 ~] [~ ~ g5 ~ ~ ~ f5 ~ ~ ~ eb5 ~ ~ ~ d5 ~]>' },
-  { name: 'red smoke', weight: 3, roots: '<[d d] [bb a]>',
+  { name: 'red smoke', set: 2, weight: 3, roots: '<[d d] [bb a]>',
     riff:   '<[d5 d5 ~ a4 ~ ~ d5 ~ ~ eb5 ~ d5 ~ a4 ~ ~] [bb4 bb4 ~ f4 ~ ~ bb4 ~ ~ c5 ~ bb4 ~ a4 ~ ~]>',
     answer: '<[d5 ~ f5 ~ a5 ~ f5 ~ eb5 ~ d5 ~ eb5 ~ ~ ~] [bb4 ~ d5 ~ f5 ~ d5 ~ c5 ~ bb4 ~ a4 ~ ~ ~]>' },
-  { name: 'hairpin', weight: 2, roots: '<[d c] [bb a]>',
+  { name: 'overpass', set: 2, weight: 3, roots: '<[d d] [f eb]>',
+    riff:   '<[d5 ~ f5 d5 ~ a4 d5 ~ eb5 d5 ~ ~] [f5 ~ eb5 d5 ~ c5 eb5 ~ d5 c5 ~ ~]>',
+    answer: '<[a5 ~ a5 g5 ~ f5 g5 ~ a5 bb5 ~ ~] [c6 ~ bb5 a5 ~ g5 bb5 ~ a5 g5 ~ ~]>' },
+  { name: 'sideways', set: 2, weight: 2, roots: '<[d d] [eb d]>',
+    riff:   '<[d5 eb5 ~ d5 ~ f#5 ~ d5 eb5 ~ d5 ~ a4 ~ ~ ~] [bb4 a4 ~ bb4 ~ eb5 ~ d5 ~ ~ eb5 ~ d5 ~ ~ ~]>',
+    answer: '<[a5 bb5 ~ a5 ~ g5 ~ f#5 ~ ~ eb5 ~ d5 ~ ~ ~] [eb5 f#5 ~ eb5 ~ d5 ~ eb5 ~ ~ f#5 ~ a5 ~ ~ ~]>' },
+  // set 3
+  { name: 'hairpin', set: 3, weight: 2, roots: '<[d c] [bb a]>',
     riff:   '<[a5 ~ ~ g5 ~ ~ f5 ~ eb5 ~ ~ d5 ~ ~ eb5 ~] [f5 ~ ~ eb5 ~ ~ d5 ~ ~ ~ c5 ~ d5 ~ ~ ~]>',
     answer: '<[d5 ~ ~ d5 ~ ~ eb5 ~ d5 ~ ~ d5 ~ ~ eb5 ~] [f5 ~ ~ f5 ~ ~ eb5 ~ ~ ~ d5 ~ eb5 ~ ~ ~]>' },
-  { name: 'drift', weight: 2, roots: '<[d d] [eb d]>',
+  { name: 'drift', set: 3, weight: 2, roots: '<[d d] [eb d]>',
     riff:   '<[d5 ~ eb5 ~ f#5 ~ ~ eb5 ~ ~ d5 ~ ~ ~ ~ ~] [d5 ~ eb5 ~ f#5 ~ g5 ~ f#5 ~ eb5 ~ d5 ~ ~ ~]>',
     answer: '<[a5 ~ ~ a5 ~ ~ g5 ~ f#5 ~ ~ eb5 ~ ~ d5 ~] [eb5 ~ ~ eb5 ~ ~ f#5 ~ eb5 ~ ~ d5 ~ ~ ~ ~]>' },
+  { name: 'redline', set: 3, weight: 3, roots: '<[d d] [bb c]>',
+    riff:   '<[a4 ~ d5 ~ a4 ~ d5 ~ eb5 ~ d5 ~ a4 ~ c5 ~] [bb4 ~ f5 ~ bb4 ~ f5 ~ eb5 ~ d5 ~ c5 ~ ~ ~]>',
+    answer: '<[d5 ~ a5 ~ d5 ~ a5 ~ bb5 ~ a5 ~ f5 ~ g5 ~] [f5 ~ d6 ~ f5 ~ d6 ~ c6 ~ bb5 ~ a5 ~ ~ ~]>' },
+  { name: 'last exit', set: 3, weight: 3, roots: '<[d bb] [c a]>',
+    riff:   '<[d5 d5 ~ f5 ~ d5 bb4 bb4 ~ d5 ~ bb4] [c5 c5 ~ eb5 ~ c5 a4 a4 ~ c5 ~ eb5]>',
+    answer: '<[a5 a5 ~ f5 ~ a5 f5 f5 ~ d5 ~ f5] [g5 g5 ~ eb5 ~ g5 eb5 eb5 ~ c5 ~ a4]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 112
 
 // ---------- KEYS ----------
 // Every 32 bars it picks one of these keys (half steps away from D): C, D and E flat.
@@ -114,7 +145,15 @@ const weighted = (weights, bars, salt, phrase) => {
 }
 const choice = (list, bars, salt) => every(bars, list.length, salt).pick(list.map(x => mini(x)))
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 16, 0, 2), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(16, 2), themes.map(t => t.name))
 const riff = which.pick(themes.map(t => note(mini(t.riff))))
 const answer = which.pick(themes.map(t => note(mini(t.answer))))
 const root = which.pick(themes.map(t => note(mini(t.roots))))
@@ -246,4 +285,4 @@ const breakPart = stack(
   breakDrums
 )
 
-part.pick([dropPart, switchPart, rushPart, halfPart, breakPart]).mul(gain(VOLUME)).early(SEED * 32)
+part.pick([dropPart, switchPart, rushPart, halfPart, breakPart]).mul(gain(VOLUME)).early(SEED * SET_BARS)

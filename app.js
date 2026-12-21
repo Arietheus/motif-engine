@@ -231,7 +231,7 @@ const NORMAL = 3;
 // what the controls are set to now (null = the piece decides)
 const wanted = { variety: NORMAL, theme: null, key: null, part: null, tempo: 1 };
 // what the piece can offer: theme names, part names, its own keys and its home key
-let offer = { themes: [], parts: [], keys: [], home: 7, mode: 'major' };
+let offer = { themes: [], sets: [], parts: [], keys: [], home: 7, mode: 'major' };
 // what's playing now, for the small lines under the menus
 const nowPlaying = { theme: null, key: null, part: null };
 
@@ -317,6 +317,8 @@ function readOffer(code, piece) {
   return {
     ...readKey(piece.key),
     themes: themes ? [...themes[1].matchAll(/name:\s*'([^']*)'/g)].map((m) => m[1]) : [],
+    // which set each theme is in (the pieces play one set of main themes at a time)
+    sets: themes ? [...themes[1].matchAll(/name:\s*'[^']*'(?:,\s*set:\s*(\d+))?/g)].map((m) => m[1] ?? null) : [],
     parts: parts ? [...parts[1].matchAll(/([A-Za-z_]\w*)\s*:/g)].map((m) => m[1]) : [],
     keys: keys ? keys[1].split(',').map(Number).filter(Number.isFinite) : [],
   };
@@ -327,7 +329,7 @@ function option(value, text) {
 }
 
 function fillMenus() {
-  menus.theme.replaceChildren(option('', 'Auto'), ...offer.themes.map((t) => option(t, t)));
+  menus.theme.replaceChildren(option('', 'Auto'), ...themeOptions());
   menus.part.replaceChildren(option('', 'Auto'), ...offer.parts.map((p) => option(p, p)));
   // every key, the piece's own ones first
   const all = Array.from({ length: 12 }, (_, i) => i - 6); // half steps from home, -6 to +5
@@ -348,10 +350,28 @@ function fillMenus() {
   showNow();
 }
 
+// the themes, grouped by set when the piece has sets
+function themeOptions() {
+  const sets = [...new Set(offer.sets)];
+  if (sets.length < 2 || sets.includes(null)) return offer.themes.map((t) => option(t, t));
+  return sets.map((set) => {
+    const g = document.createElement('optgroup');
+    g.label = `set ${set}`;
+    g.append(...offer.themes.filter((t, i) => offer.sets[i] === set).map((t) => option(t, t)));
+    return g;
+  });
+}
+
+function setOfTheme(name) {
+  const set = offer.sets[offer.themes.indexOf(name)];
+  return set && new Set(offer.sets).size > 1 ? set : null;
+}
+
 function learnNames(name, names) {
   const list = name === 'theme' ? 'themes' : 'parts';
   if (String(offer[list]) === String(names)) return;
-  offer = { ...offer, [list]: names.slice() };
+  // names that the file's text didn't show: no sets known for them
+  offer = { ...offer, [list]: names.slice(), ...(list === 'themes' ? { sets: [] } : {}) };
   fillMenus();
 }
 
@@ -368,8 +388,9 @@ function showNow(name, value) {
     for (const [what, menu] of Object.entries(menus)) {
       const line = menu.closest('.control').querySelector('.control-now');
       const value = nowPlaying[what];
+      const set = what === 'theme' && value != null ? setOfTheme(value) : null;
       line.textContent = !playing || value == null ? ''
-        : `playing ${what === 'key' ? nameOfKey(value) : value}`;
+        : `playing ${what === 'key' ? nameOfKey(value) : value}${set ? ` · set ${set}` : ''}`;
     }
   });
 }

@@ -8,6 +8,8 @@
 // recordings from VSCO 2: Community Edition (samples/winter), as are the double bass
 // (samples/chamber); the piano is the Salamander grand, the celesta and choir are
 // will-o'-the-wisp's, and the brushes are velvet hour's.
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(116 / 4) // 116 beats a minute, 4 beats a bar; swung (see the last line)
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -25,32 +27,67 @@ const VOLUME = .55
 //   chords: one chord per bar, or [two chords] for a bar that changes halfway
 //           (see CHORDS below for the ones you can use).
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 const themes = [
-  { name: 'tinsel', weight: 3,
-    chords: 'C6 Caug C6 C7 F6 Fm6 [C6 A7] [D9 G13]',
-    tune: '<[g5@2 e5 g5 a5@3 g5] [g#5@4 e5@2 c5@2] [a5@3 g5 e5@2 c5@2] [bb4@4 ~ c5 d5 e5]' +
-          ' [f5@3 a5 c6@2 a5@2] [ab5@3 g5 f5@2 d5@2] [e5@3 c5 c#5@2 e5@2] [f#5@2 e5@2 d5@4 | f#5@2 e5@2 b4 a4 g4 f4]>' },
-  { name: 'first snow', weight: 4,
+  // set 1
+  { name: 'first snow', set: 1, weight: 4,
     chords: 'C6 A7 Dm7 G7 [C6 Cmaj7] [E7 Am7] [Fmaj7 Fm6] [C6 G7]',
     tune: '<[~ g4 a4 c5 e5@3 d5] [c#5@4 ~ e5 g5 e5] [d5@3 c5 a4@3 f4] [g4@4 ~ f4 e4 d4]' +
           ' [e4 g4 c5 e5 d5@2 b4@2] [g#4@3 b4 c5@3 e5] [a5@3 g5 ab5@3 f5] [e5@6 ~@2 | e5@4 ~ g4 a4 b4]>' },
-  { name: 'melting', weight: 3,
+  { name: 'tinsel', set: 1, weight: 3,
+    chords: 'C6 Caug C6 C7 F6 Fm6 [C6 A7] [D9 G13]',
+    tune: '<[g5@2 e5 g5 a5@3 g5] [g#5@4 e5@2 c5@2] [a5@3 g5 e5@2 c5@2] [bb4@4 ~ c5 d5 e5]' +
+          ' [f5@3 a5 c6@2 a5@2] [ab5@3 g5 f5@2 d5@2] [e5@3 c5 c#5@2 e5@2] [f#5@2 e5@2 d5@4 | f#5@2 e5@2 b4 a4 g4 f4]>' },
+  { name: 'cocoa', set: 1, weight: 3,
+    chords: 'Fmaj7 G13 Em7 A7 Dm7 G7 C6 [Dm7 G7]',
+    tune: '<[c5@2 e5 f5 a5@3 g5] [f5@4 e5@2 d5@2] [g5@3 e5 b4@4] [c#5@4 ~ e5 g5 e5]' +
+          ' [f5@3 a5 c5@2 d5@2] [b4@4 ~ d5 f5 a5] [g5@3 e5 c5@4] [d5@4 b4@4 | f5@3 e5 d5 b4 a4 g4]>' },
+  { name: 'mittens', set: 1, weight: 3,
+    chords: 'C6 Am7 Dm7 G7 C6 A7 [Dm7 G7] C6',
+    tune: '<[e5 g5 ~ e5 a5@2 g5@2] [e5 g5 ~ e5 c5@4] [f5 a5 ~ f5 d5@2 e5@2] [d5@6 ~@2]' +
+          ' [g5 a5 ~ g5 e5@2 c5@2] [c#5@3 e5 g5@2 e5@2] [f5@2 a5@2 g5@2 f5@2] [e5@6 ~@2 | e5@4 ~ g4 a4 b4]>' },
+  // set 2
+  { name: 'melting', set: 2, weight: 3,
     chords: 'Cmaj7 C7 Fmaj7 Fm6 C6 [Am7 D9] [Dm7 G7] C6',
     tune: '<[e5@3 d5 c5@2 b4@2] [c5@4 ~ c5 d5 e5] [a5@4 g5 f5 e5 c5] [ab5@4 g5 f5 d5 c5]' +
           ' [g5@6 ~ e5] [c5@3 b4 a4@2 f#4@2] [f4@3 a4 b4@2 d5@2] [c5@6 ~@2 | c5@4 ~ g4 a4 b4]>' },
-  { name: 'evergreen', weight: 3,
+  { name: 'evergreen', set: 2, weight: 3,
     chords: 'C6 E7 Am7 [Gm7 C7] Fmaj7 [Fm6 Bb9] [Em7 A7] [Dm7 G7]',
     tune: '<[g4@2 c5@2 e5@3 d5] [b4@4 g#4@2 b4@2] [c5@3 b4 a4@2 e5@2] [d5@2 bb4@2 c5@2 e5@2]' +
           ' [f5@3 e5 c5@4] [ab4@2 f4@2 d5@2 c5@2] [b4@3 g4 c#5@2 e5@2] [d5@4 b4@2 g4@2 | f5@4 d5 b4 g4 f4]>' },
-  { name: 'window lights', weight: 2,
+  { name: 'chimney smoke', set: 2, weight: 2,
+    chords: 'Fmaj7 Fm6 C6 A7 Dm7 [Fm6 Bb9] C6 [Dm7 G7]',
+    tune: '<[a5@3 g5 f5@2 e5@2] [ab5@3 g5 f5@2 d5@2] [e5@6 ~ g4] [a4@3 c#5 e5@2 g5@2]' +
+          ' [f5@4 e5 d5 c5 a4] [ab4@3 c5 d5@2 f5@2] [e5@6 ~@2] [~ a4 c5 e5 d5@2 b4@2]>' },
+  { name: 'sled hill', set: 2, weight: 3,
+    chords: 'C6 C7 Fmaj7 Fm6 Em7 A7 D9 G13',
+    tune: '<[c5 e5 g5 a5 g5@2 e5@2] [g5@2 bb4@2 c5@2 e5@2] [a5@3 g5 f5 e5 c5 a4] [ab4@4 ~ c5 d5 f5]' +
+          ' [g5@3 f#5 e5@2 b4@2] [c#5@3 e5 a5@2 g5@2] [f#5@3 e5 c5@2 a4@2] [b4@4 ~ a4 b4 d5 | b4@6 ~@2]>' },
+  // set 3
+  { name: 'window lights', set: 3, weight: 2,
     chords: 'Dm7 G13 Cmaj7 Am7 Dm7 G13 [Em7 Ebdim7] [Dm7 G7]',
     tune: '<[~ a4 c5 e5 f5@4] [e5@3 d5 b4@4] [c5@6 ~@2] [~ e5 g5 e5 c5@4]' +
           ' [d5@3 f5 a5@3 g5] [f5@3 e5 d5@2 b4@2] [g5@3 e5 f#5@2 eb5@2] [d5@4 b4@4 | d5@4 ~ g4 a4 b4]>' },
-  { name: 'paper stars', weight: 2,
+  { name: 'paper stars', set: 3, weight: 2,
     chords: 'Fmaj7 Em7 Dm7 [Fm6 Bb9] Cmaj7 A7 D9 [Dm7 G13]',
     tune: '<[c5@3 e5 a5@4] [g5@3 f#5 e5@2 b4@2] [a4@3 c5 f5@4] [ab5@2 f5@2 d5@3 c5]' +
           ' [b4@3 c5 e5@2 g5@2] [a5@3 g5 e5@2 c#5@2] [d5@3 e5 f#5@2 a5@2] [f5@4 e5@2 d5@2 | f5@3 e5 d5 b4 a4 g4]>' },
+  { name: 'ribbon', set: 3, weight: 2,
+    chords: 'Am7 D9 Gm7 C7 Fmaj7 Fm6 [Em7 A7] [Dm7 G7]',
+    tune: '<[e5@3 c5 a4@2 c5@2] [f#5@4 e5@2 c5@2] [d5@3 bb4 g4@2 bb4@2] [e5@4 ~ d5 c5 bb4]' +
+          ' [a4@3 c5 f5@2 a5@2] [ab5@4 f5@2 d5@2] [g5@3 e5 c#5@2 e5@2] [d5@4 b4@4 | f5@2 d5@2 b4 a4 g4 b4]>' },
+  { name: 'hearth', set: 3, weight: 3,
+    chords: 'Cmaj7 Em7 Fmaj7 G13 Am7 Fm6 [C6 A7] [D9 G7]',
+    tune: '<[g4@2 b4 d5 e5@4] [d5@3 b4 g4@4] [a4@2 c5 e5 f5@4] [e5@4 ~ d5 b4 g4]' +
+          ' [c5@2 e5 g5 a5@4] [ab5@4 ~ f5 d5 c5] [e5@3 g5 c#5@2 e5@2] [f#5@2 e5@2 d5@4 | f#5@2 a5@2 g5 f5 d5 b4]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 80
 
 // ---------- CHORDS ----------
 // Each chord is its bass note | then the notes the piano's chords use, low to high: close,
@@ -139,7 +176,15 @@ for (const [name, text] of Object.entries(CHORDS)) {
   BASS[name] = [root, root - 5, root + third, root - 1, root + 1]
 }
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 8, 0, 8), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(8, 8), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const harmony = which.pick(themes.map(t => mini('<' + t.chords + '>')))
 const key = steer.lock('key', weighted(KEY_WEIGHTS, 16, 4.27, 8).fmap(i => KEYS[i]))
@@ -271,4 +316,4 @@ const trotPart = stack(
 )
 
 // swingBy(1/3, 4): every second eighth note comes a little late, which gives the shuffle
-section.pick([firesidePart, swingPart, carolPart, trotPart]).swingBy(1 / 3, 4).mul(gain(VOLUME)).early(SEED * 16)
+section.pick([firesidePart, swingPart, carolPart, trotPart]).swingBy(1 / 3, 4).mul(gain(VOLUME)).early(SEED * SET_BARS)

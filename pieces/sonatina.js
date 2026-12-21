@@ -4,6 +4,8 @@
 // C minor, a theme where the hands answer each other, and a development that sequences
 // through keys. Every 16 bars it picks a theme (so you usually hear it twice, like the repeats
 // in a sonata) and a key, and every 8 bars how it's played (dolce, alberti or brillante).
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(120 / 4) // 120 beats a minute, 4 beats a bar
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -19,8 +21,10 @@ const SEED = Math.floor(Math.random() * 1000)
 //   left:   (optional) the left hand written out note by note, for a theme where the hands
 //           answer each other. Without it the left hand plays a pattern on the chords.
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 const themes = [
-  { name: 'allegro', weight: 4,
+  // set 1
+  { name: 'allegro', set: 1, weight: 4,
     chords: 'C [G65 C] [Fc C] [Dm6 D7 G@2] C [F F#o7] [C64 G7] C',
     tune: '<[c5@6 e5@2 g5@4 c6@2 b5 c6] [d6@4 b5 a5 g5 f5 e5@4 c5@2 e5@2]' +
           ' [a5@4 c6 a5 g5 f5 e5@2 g5@2 c6@2 e5@2] [f5 e5 d5 e5 f#5 g5 a5 f#5 g5@4 ~@4]' +
@@ -28,21 +32,27 @@ const themes = [
           ' [a5@4 g5 f5 e5 d5 c6@2 a5@2 f#5@2 a5@2]' +
           ' [g5 e5 c5 e5 g5 c6 e6 c6 d6 c6 b5 a5 g5 f5 e5 d5 | g5@4 e5@2 c5@2 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5]' +
           ' [c6@2 g5 e5 c5@2 g4@2 c5@2 ~@6]>' },
-  { name: 'cantabile', weight: 3,
+  { name: 'cantabile', set: 1, weight: 3,
     chords: 'C G7 [Am Dm6] [C64 G] C [F Ger] [C64 G7] C',
     tune: '<[g5@6 a5 g5 f#5 g5 a5 g5 e6@4] [d6@6 c6 b5 c6@2 b5 a5 g5@4]' +
           ' [c6@4 e6 c6 b5 a5 f5@4 d6@4] [c6@2 b5 a5 g5 e5 g5 c6 b5@8]' +
           ' [g5@6 a5 g5 f#5 g5 a5 g5 c6@4] [a5@4 c6 a5 f5 a5 ab5@4 f#5@4]' +
           ' [g5@4 e6@2 c6 a5 g5 a5 g5 f#5 g5@2 f5 d5 | g5@4 e6@2 c6 a5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5]' +
           ' [c5@2 e5 g5 c6@2 e5@2 c5@2 ~@6]>' },
-  { name: 'minore', weight: 2,
-    chords: 'Cm [Bo7 Cm] [Fm Ab] [Db G] Cm [Fm6 F#o7] [Cm64 G7] Cm',
-    tune: '<[c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6] [b5@4 ab5 g5 f5 ab5 g5@4 eb5@2 c5@2]' +
-          ' [ab5@4 c6 ab5 g5 f5 eb5@4 ab5 c6 eb6 c6] [db6@4 ab5 f5 db5 f5 b4@4 d5 f5 g5@2]' +
-          ' [c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6 | c6@4 g5@2 eb5@2 c5@4 ~@2 g4 c5]' +
-          ' [ab5@4 f5 ab5 c6 ab5 eb6@2 c6@2 a5@2 f#5@2]' +
-          ' [g5@2 eb6@2 c6@2 g5@2 eb5 d5 eb5 d5 eb5 d5 c5 d5] [c5@2 g4@2 eb4@2 c4@2 ~@8]>' },
-  { name: 'dialogue', weight: 3,
+  { name: 'grazioso', set: 1, weight: 3,
+    chords: 'C [Dm G7] [C Am] [D7 G] [C E7] [Am F] [C64 G7] C',
+    tune: '<[e5@4 g5@2 e5@2 c6@4 g5@4] [f5@2 a5@2 d6@4 d6 c6 b5 a5 g5@2 f5@2]' +
+          ' [e5@2 g5@2 c6@4 c6 b5 a5 g#5 a5@4] [f#5@2 a5@2 c6@2 a5@2 g5@4 ~@4 | f#5@2 a5@2 c6@2 a5@2 b5 a5 g5 f#5 g5@4]' +
+          ' [e5@4 g5@2 e5@2 d6@4 b5@2 g#5@2] [a5 g#5 a5 b5 c6@4 f6@2 c6@2 a5@2 f5@2]' +
+          ' [e5@2 c6@2 e6@4 d6 c6 b5 a5 g5 f5 e5 d5 | e5@2 c6@2 g5@4 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c5@2 e5 g5 c6@4 ~@8]>' },
+  { name: 'scherzando', set: 1, weight: 2,
+    chords: 'C G7 C [F G7] [C Am] [Dm6 G7] [C64 G7] C',
+    tune: '<[g5 ~ e5 ~ c5 ~ e5 ~ g5 ~ c6 ~ ~@4] [f5 ~ d5 ~ b4 ~ d5 ~ f5 ~ b5 ~ ~@4]' +
+          ' [c6 b5 c6 d6 e6 ~ c6 ~ g5 ~ e5 ~ c5@4] [a5 g5 f5 a5 c6@4 b5 a5 g5 f5 d5@4]' +
+          ' [e5 g5 c6 e6 ~@4 e6 c6 a5 e5 ~@4] [f5 a5 d6 f6 ~@4 f6 d6 b5 g5 ~@4]' +
+          ' [e6@4 d6@2 c6 b5 c6@2 b5 a5 g5 f5 e5 d5 | g5@4 e6@2 c6 a5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c6 ~ g5 ~ e5 ~ c5 ~ ~@8]>' },
+  // set 2
+  { name: 'dialogue', set: 2, weight: 3,
     chords: 'C G7 [C C6] [Dm6 G] C [F D7] [C64 G7] C',
     tune: '<[e5 f5 g5 e5 c6@4 ~@8] [f5 g5 a5 f5 d6@4 ~@8]' +
           ' [g5 f5 e5 d5 c5@2 e5@2 g5 f5 e5 d5 c5@2 e5@2] [d5 e5 f5 a5 d6@4 b5@4 ~@4]' +
@@ -53,7 +63,34 @@ const themes = [
           ' [f2@2 [a2,d3]@2 f2@2 [a2,d3]@2 g2@4 ~@2 d3 b2]' +
           ' [c3@2 [e3,g3]@2 ~@4 c4 b3 c4 g3 e3@4] [f2@2 [a2,c3]@2 a2 g2 f2 a2 f#2@2 [a2,c3,d3]@2 ~@4]' +
           ' [g2@2 [c3,e3]@2 g2@2 [c3,e3]@2 g2@2 [b2,f3]@2 g2@2 [b2,f3]@2] [[c3,e3,g3]@4 [g2,g3]@4 c3@4 ~@4]>' },
-  { name: 'sviluppo', weight: 2,
+  { name: 'rondo', set: 2, weight: 3,
+    chords: 'C G7 [C Am] [D7 G] C [F Fm] [C64 G7] C',
+    tune: '<[e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4] [f5 e5 f5@2 g5@2 f5@2 d6 c#6 d6@2 b5@4]' +
+          ' [e6 d6 c6 b5 c6@2 g5@2 a5 g#5 a5 b5 c6@2 e5@2] [f#5 g5 a5 c6 a5@2 f#5@2 g5@4 ~@4]' +
+          ' [e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4 | e5 d#5 e5 g5 c6 b5 c6 e6 e6 d#6 e6 c6 g5@4]' +
+          ' [a5 g#5 a5 c6 f6@2 c6@2 ab5 g5 ab5 c6 f6@2 c6@2]' +
+          ' [g5 c6 e6 c6 g5 e5 c5 e5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c5@2 g4@2 c5@2 ~@10]>' },
+  { name: 'arietta', set: 2, weight: 3,
+    chords: 'C Am Dm G7 [C E7] [Am A7] [Dm G7] C',
+    tune: '<[e5@6 f5 d#5 e5 g5 c6 e6 c6@4] [c6@6 b5 g#5 a5 c6 e6 c6 a5@4]' +
+          ' [f5@4 a5@4 d6@6 c6 b5] [b5@4 a5 g5 f5 a5 g5@4 ~@4 | b5@4 g5@4 d5@4 ~@4]' +
+          ' [e5@4 g5@2 c6@2 b5@4 g#5@2 e5@2] [a5@4 c6@2 e6@2 g5@2 e5@2 c#5@2 e5@2]' +
+          ' [d5 e5 f5 g5 a5@4 b5@4 a5 g5 f5 d5] [c5@4 e5 g5 c6@2 ~@8]>' },
+  { name: 'tempesta', set: 2, weight: 2,
+    chords: 'Cm Bo7 Cm G7 [Ab Fm] [Db G7] [Cm64 G7] Cm',
+    tune: '<[c6 g5 eb5 g5 c6 g5 eb5 g5 c6 d6 eb6 d6 c6 bb5 ab5 g5] [ab5 f5 d5 f5 ab5 f5 d5 f5 b5@4 ab5@4]' +
+          ' [g5 eb5 c5 eb5 g5 c6 eb6 c6 g5@8] [f5 d5 b4 d5 f5 d5 b4 d5 g5@4 ~@4]' +
+          ' [c6 eb6 c6 ab5 eb5 ab5 c6 eb6 f6 c6 ab5 f5 c5 f5 ab5 c6] [db6@2 ab5@2 f5@2 db5@2 b4@2 d5@2 f5@2 g5@2]' +
+          ' [g5@4 eb6@2 c6@2 f6 d6 b5 g5 f5 d5 b4 d5 | g5@2 eb6@2 c6@2 g5@2 [eb5 d5 eb5 d5 eb5 d5 eb5 d5 eb5 d5 eb5 d5]@6 c5 d5] [c5@4 g4@4 c4@4 ~@4]>' },
+  // set 3
+  { name: 'minore', set: 3, weight: 2,
+    chords: 'Cm [Bo7 Cm] [Fm Ab] [Db G] Cm [Fm6 F#o7] [Cm64 G7] Cm',
+    tune: '<[c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6] [b5@4 ab5 g5 f5 ab5 g5@4 eb5@2 c5@2]' +
+          ' [ab5@4 c6 ab5 g5 f5 eb5@4 ab5 c6 eb6 c6] [db6@4 ab5 f5 db5 f5 b4@4 d5 f5 g5@2]' +
+          ' [c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6 | c6@4 g5@2 eb5@2 c5@4 ~@2 g4 c5]' +
+          ' [ab5@4 f5 ab5 c6 ab5 eb6@2 c6@2 a5@2 f#5@2]' +
+          ' [g5@2 eb6@2 c6@2 g5@2 eb5 d5 eb5 d5 eb5 d5 c5 d5] [c5@2 g4@2 eb4@2 c4@2 ~@8]>' },
+  { name: 'sviluppo', set: 3, weight: 2,
     chords: '[E7 Am] [A7 Dm] [D7 G] [G7 C] [C7 F] [Bo7 Cm] [Fm Ger] G',
     tune: '<[g#5 b5 d6 b5 g#5 b5 d6 b5 c6 a5 e5 a5 c6 a5 e5 a5]' +
           ' [g5 e5 c#5 e5 g5 e5 c#5 e5 f5 d5 a4 d5 f5 a5 d6 a5]' +
@@ -63,14 +100,26 @@ const themes = [
           ' [ab5 f5 d5 f5 ab5 f5 d5 b4 c5 eb5 g5 c6 eb6 c6 g5 eb5]' +
           ' [ab5 f5 c5 f5 ab5 f5 c5 f5 ab5 c6 eb6 c6 f#5 ab5 c6 ab5]' +
           ' [g5 a5 b5 c6 d6 c6 b5 a5 g5 f5 d5 b4 g4@4]>' },
-  { name: 'rondo', weight: 3,
-    chords: 'C G7 [C Am] [D7 G] C [F Fm] [C64 G7] C',
-    tune: '<[e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4] [f5 e5 f5@2 g5@2 f5@2 d6 c#6 d6@2 b5@4]' +
-          ' [e6 d6 c6 b5 c6@2 g5@2 a5 g#5 a5 b5 c6@2 e5@2] [f#5 g5 a5 c6 a5@2 f#5@2 g5@4 ~@4]' +
-          ' [e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4 | e5 d#5 e5 g5 c6 b5 c6 e6 e6 d#6 e6 c6 g5@4]' +
-          ' [a5 g#5 a5 c6 f6@2 c6@2 ab5 g5 ab5 c6 f6@2 c6@2]' +
-          ' [g5 c6 e6 c6 g5 e5 c5 e5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c5@2 g4@2 c5@2 ~@10]>' },
+  { name: 'galante', set: 3, weight: 3,
+    chords: 'C [G65 C] F [C6 G] [Am F] [C6 G7] [C64 G7] C',
+    tune: '<[g5@6 e5 c5 g5@4 c6@4] [d6@4 b5 a5 g5 f5 e5@4 g5@4]' +
+          ' [a5@6 b5 c6 f6@4 c6 a5 f5 a5] [g5@4 e5 f5 g5 a5 g5@4 ~@4 | g5@4 e5 f5 g5 c6 [b5 a5 b5 a5 b5 a5]@2 g5@2 ~@4]' +
+          ' [c6@4 a5 b5 c6 e6 f6@4 c6 a5 g5 f5] [e5@4 g5 c6 e6 c6 b5@2 a5 g5 f5@4]' +
+          ' [e5@4 g5@2 c6@2 [d6 c6 d6 c6 d6 c6 d6 c6 d6 c6 d6 c6]@6 b5 c6 | e5@4 g5@2 c6@2 b5 a5 g5 f5 e5 d5 g5@2] [c6@4 g5@2 e5@2 c5@4 ~@4]>' },
+  { name: 'corrente', set: 3, weight: 3,
+    chords: 'C [A7 Dm] [G7 C] [D7 G] [C C7] [F Fm] [C64 G7] C',
+    tune: '<[c5 e5 g5 c6 e6 c6 g5 e5 c5 e5 g5 c6 e6 d6 c6 b5] [a5 c#6 e6 c#6 a5 g5 e5 c#5 d5 f5 a5 d6 f6 d6 a5 f5]' +
+          ' [g5 b5 d6 b5 g5 f5 d5 b4 c5 e5 g5 c6 e6 c6 g5 e5] [f#5 a5 c6 a5 f#5 a5 d6 c6 b5@4 g5@4]' +
+          ' [e6 d6 c6 b5 c6 g5 e5 g5 bb5 g5 e5 g5 bb5 c6 d6 bb5] [a5 c6 f6 c6 a5 f5 c5 f5 ab5 c6 f6 c6 ab5 f5 c5 ab4]' +
+          ' [g5 c6 e6 c6 g5 e5 c5 e5 d5 f5 b5 d6 c6 b5 a5 b5 | g5 c6 e6 c6 g5 e5 c5 e5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c6@2 g5@2 e5@2 c5@2 ~@8]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 96
 
 // ---------- CHORDS ----------
 // The left hand's three notes for each chord, low to high (c3 is the C below middle C).
@@ -143,7 +192,15 @@ for (const [name, notes] of Object.entries(CHORDS)) {
   VOICE[name] = [b, m, t, b + 12, m + 12, t + 12, b - 12]
 }
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 16, 0, 8), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(16, 8), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const harmony = which.pick(themes.map(t => mini('<' + t.chords + '>')))
 const key = steer.lock('key', weighted(KEY_WEIGHTS, 16, 3.71, 8).fmap(i => KEYS[i]))
@@ -199,4 +256,4 @@ const brillante = stack(
   octaveBass('piano_loud', .32),
 ).lpf(6000)
 
-energy.pick([dolce, alberti, brillante]).early(SEED * 16)
+energy.pick([dolce, alberti, brillante]).early(SEED * SET_BARS)

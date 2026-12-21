@@ -7,7 +7,7 @@
     "key": "G major",
     "sounds": ["salamander"],
     "about": "The first one. A little four-note climb that almost reaches home and slips a half step off it, over and over, on a grand piano.",
-    "details": ["solo piano", "E♭ · G · B", "6 themes"]
+    "details": ["solo piano", "E♭ · G · B", "12 themes"]
   },
   {
     "id": "skip-rope",
@@ -17,7 +17,7 @@
     "key": "C major",
     "sounds": ["toybox"],
     "about": "Bright and bouncy. Chopped-up chords, a tune that hops between octaves, and a whistle when it feels like it.",
-    "details": ["keys, lead, whistle, bells, drums", "148 BPM", "A · B♭ · C · D", "7 themes"]
+    "details": ["keys, lead, whistle, bells, drums", "148 BPM", "A · B♭ · C · D", "12 themes"]
   },
   {
     "id": "will-o-the-wisp",
@@ -27,7 +27,7 @@
     "key": "G minor",
     "sounds": ["glade"],
     "about": "A slow waltz in a minor key that keeps catching the light. Harp, celesta, fingerpicked guitar and a choir that only sings \"ah\".",
-    "details": ["guitar, harp, choir, celesta, low strings", "96 BPM in 3", "E · G · A · B minor", "6 themes"]
+    "details": ["guitar, harp, choir, celesta, low strings", "96 BPM in 3", "E · G · A · B minor", "12 themes"]
   },
   {
     "id": "black-ice",
@@ -37,7 +37,7 @@
     "key": "D phrygian",
     "sounds": ["garage"],
     "about": "Drift phonk. A crushed cowbell riff that stutters and jumps octaves over a distorted 808. Turn it up.",
-    "details": ["cowbell, 808, drone, drums", "145 BPM", "C · D · E♭ phrygian", "6 riffs"]
+    "details": ["cowbell, 808, drone, drums", "145 BPM", "C · D · E♭ phrygian", "12 riffs"]
   },
   {
     "id": "sonatina",
@@ -47,7 +47,7 @@
     "key": "C major",
     "sounds": ["salamander"],
     "about": "Mozart-ish. Fast runs and trills over an Alberti bass, with a stormy bit in C minor and a middle section that wanders off through five keys.",
-    "details": ["solo piano", "120 BPM", "C · E♭ · F · G major", "6 themes"]
+    "details": ["solo piano", "120 BPM", "C · E♭ · F · G major", "12 themes"]
   },
   {
     "id": "velvet-hour",
@@ -57,7 +57,7 @@
     "key": "D♭ major",
     "sounds": ["salamander", "glade", "chamber", "bossa"],
     "about": "Late-night bossa nova with nobody singing. Nylon guitar under jazz chords, a cello on the tune, and a soft piano that answers it.",
-    "details": ["guitar, cello, piano, double bass, brushes, flute, strings", "84 BPM", "A♭ · B · D♭ · E♭", "6 themes"]
+    "details": ["guitar, cello, piano, double bass, brushes, flute, strings", "84 BPM", "A♭ · B · D♭ · E♭", "12 themes"]
   },
   {
     "id": "snow-globe",
@@ -67,6 +67,6 @@
     "key": "C major",
     "sounds": ["salamander", "glade", "chamber", "bossa", "winter"],
     "about": "Christmas music, swung. Sleigh bells, a glockenspiel on the tune, and the chord that turns minor just before it goes home.",
-    "details": ["piano, sleigh bells, glockenspiel, violins, horns, double bass", "116 BPM, swung", "B♭ · C · D · E♭ · F", "6 themes"]
+    "details": ["piano, sleigh bells, glockenspiel, violins, horns, double bass", "116 BPM, swung", "B♭ · C · D · E♭ · F", "12 themes"]
   }
 ]

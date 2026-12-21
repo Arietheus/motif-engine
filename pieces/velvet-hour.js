@@ -7,6 +7,8 @@
 // The cello, viola, flute, double bass, rim and shaker are recordings from VSCO 2: Community
 // Edition (samples/chamber); the guitar and the soft drums are made from scratch (samples/bossa);
 // the piano is the Salamander grand, and the celesta and choir are will-o'-the-wisp's.
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(84 / 4) // 84 beats a minute, 4 beats a bar, with no swing
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -24,37 +26,72 @@ const VOLUME = .42
 //   chords: one chord per bar, or [two chords] for a bar that changes halfway
 //           (see CHORDS below for the ones you can use).
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 // The bossa tricks in here: ii-V-I loops (Ebm9 Ab13 Dbmaj9), the iii-VI turnaround with a
 // darkened dominant (Fm9 Bb7b9), the rising half-diminished chord (Gbmaj9 Gm7b5), chords that
 // slide down a half step at a time (Fm9 Em9 Ebm9), the borrowed minor iv (Gbm6) and the
 // "backdoor" B9 that slips home to D flat.
 const themes = [
-  { name: 'from the window', weight: 4,
+  // set 1
+  { name: 'from the window', set: 1, weight: 4,
     chords: 'Ebm9 Ab13 Dbmaj9 Db69 Ebm9 Ab13 [Fm9 Bb7b9] [Ebm9 Ab13]',
     tune: '<[~ bb3 db4 f4@3 eb4 db4] [eb4@4 ~ c4 db4 eb4] [f4@6 eb4 c4] [db4@5 ~@3]' +
           ' [~ bb3 db4 gb4@3 f4 eb4] [f4@4 ~ eb4 f4 ab4 | f4@4 ~ ab4 bb4 ab4]' +
           ' [ab4@3 g4 gb4@3 f4] [eb4@3 db4 c4@4]>' },
-  { name: 'tram lights', weight: 3,
+  { name: 'tram lights', set: 1, weight: 3,
     chords: 'Gbmaj9 Gm7b5 Dbmaj9 Bb7b9 Ebm9 Ab13 Dbmaj9 [Ebm9 Ab13]',
     tune: '<[~ db4 f4 ab4@4 gb4] [f4@3 db4 bb3@3 g3] [ab3 c4 db4 f4@4 ~] [~ f4 gb4 f4 d4@4]' +
           ' [eb4@3 f4 gb4@3 bb4] [ab4@4 f4 eb4 c4 eb4] [db4@6 ~@2] [~@4 bb3 c4 db4 eb4]>' },
-  { name: 'slow slide', weight: 3,
+  { name: 'rain on glass', set: 1, weight: 3,
+    chords: 'Bbm9 Ebm9 Ab13 Dbmaj9 Gbmaj9 Fm9 [Ebm9 Ab13] Db69',
+    tune: '<[~ f4 ab4 c5@3 bb4 ab4] [gb4@4 ~ f4 gb4 bb4] [ab4@3 gb4 f4@3 eb4] [f4@6 ~@2]' +
+          ' [~ bb3 db4 f4@3 ab4 bb4] [ab4@4 g4 f4 eb4 c4] [db4@3 eb4 c4@4] [db4@5 ~@3 | db4@4 ~ eb4 f4 ab4]>' },
+  { name: 'paper lanterns', set: 1, weight: 2,
+    chords: 'Dbmaj9 Ebm9 Fm9 Gbmaj9 Fm9 Bb7b9 Ebm9 Ab13sus',
+    tune: '<[ab3 c4 eb4 f4@5] [bb3 db4 f4 gb4@5] [c4 eb4 g4 ab4@5] [db4 f4 ab4 bb4@3 ~@2]' +
+          ' [c5@3 ab4 g4@3 eb4] [f4@3 d4 b3@3 ab3] [gb4@3 f4 eb4@4] [~ db4 eb4 f4 gb4@4 | ~ f4 eb4 db4 eb4@4]>' },
+  // set 2
+  { name: 'slow slide', set: 2, weight: 3,
     chords: 'Fm9 Em9 Ebm9 Ab13 Dbmaj9 Bb7b9 Ebm9 [Ab13sus Ab7b9]',
     tune: '<[c5@3 ab4 g4@3 eb4] [b4@3 g4 f#4@3 d4] [bb4@3 gb4 f4@3 db4] [eb4@4 ~ c4 eb4 f4]' +
           ' [f4@3 eb4 c4@4] [~ d4 f4 ab4 gb4@4] [f4@4 gb4 f4 eb4 db4] [eb4@4 c4@4]>' },
-  { name: 'back door', weight: 3,
+  { name: 'back door', set: 2, weight: 3,
     chords: 'Dbmaj9 Gbmaj9 Gbm6 B9 Fm9 Bb7b9 Ebm9 [Ab13 Ab7b9]',
     tune: '<[~ f4 ab4 c5@4 ab4] [bb4@3 ab4 f4@4] [a4@3 gb4 eb4@4] [eb4@3 db4 b3@4]' +
           ' [c4 eb4 ab4 c5@4 ~] [b4@3 ab4 f4@4] [gb4@3 f4 eb4@4] [~ db4 eb4 f4 e4@4]>' },
-  { name: 'half steps', weight: 3,
+  { name: 'last tram', set: 2, weight: 3,
+    chords: 'Gbmaj9 Gbm6 Fm9 Bb7b9 Ebm9 Ab13 Dbmaj9 [Ebm9 Ab7b9]',
+    tune: '<[~ ab4 bb4 db5@4 ~] [a4@3 gb4 eb4@4] [ab4@3 g4 f4@3 c4] [d4@4 ~ b3 d4 f4]' +
+          ' [gb4@3 f4 db4@3 bb3] [c4@4 ~ eb4 f4 gb4] [f4@6 eb4 c4] [db4@4 c4@4]>' },
+  { name: 'smoke rings', set: 2, weight: 2,
+    chords: 'Ebm9 D9 Dbmaj9 Bbm9 Ebm9 E9 [Ebm9 Ab13] Dbmaj9',
+    tune: '<[bb4@3 gb4 f4@3 db4] [e4@3 c4 f#4@4] [f4@6 ~ eb4] [db4@4 c4 bb3 ab3 c4]' +
+          ' [~ gb4 bb4 db5@4 ~] [b4@3 g#4 f#4@4] [gb4@3 f4 eb4@3 c4] [db4@6 ~@2 | db4@4 ~ ab3 bb3 c4]>' },
+  // set 3
+  { name: 'half steps', set: 3, weight: 3,
     chords: 'Dbmaj9 Bbm9 Ebm9 Ab13 Fm9 E9 [Ebm9 D9] Dbmaj9',
     tune: '<[ab3 c4 db4 eb4 f4@4] [db4@3 c4 bb3@4] [~ eb4 gb4 bb4 ab4@3 gb4] [f4@6 ~@2]' +
           ' [ab4@3 g4 eb4@3 c4] [g#4@3 f#4 d4@3 b3] [gb4@3 f4 e4@4] [f4@5 ~@3]>' },
-  { name: 'late cello', weight: 2,
+  { name: 'late cello', set: 3, weight: 2,
     chords: 'Gbmaj9 Fm9 Ebm9 Dbmaj9 Gbmaj9 Gm7b5 Ab13sus Ab13',
     tune: '<[bb4@8] [ab4@6 g4 f4] [gb4@8] [f4@6 ~@2]' +
           ' [~ db4 f4 ab4 bb4@4] [bb4@3 db5 g4@4] [gb4@4 f4@2 eb4@2] [c4@6 ~@2]>' },
+  { name: 'sea glass', set: 3, weight: 3,
+    chords: 'Dbmaj9 Bb7b9 Ebm9 Ab13 Fm9 Bb7b9 Ebm9 Ab13',
+    tune: '<[~ c4 db4 eb4 f4@3 ab4] [ab4@3 f4 d4@4] [db5@3 bb4 gb4@4] [f4@4 ~ eb4 c4 eb4]' +
+          ' [ab4@3 c5 g4@4] [f4@3 ab4 b3@4] [db4@3 eb4 f4 gb4 f4 eb4] [c4@4 ~ db4 eb4 f4 | c4@6 ~@2]>' },
+  { name: 'blue hour', set: 3, weight: 2,
+    chords: 'Bbm9 Gbmaj9 Ebm9 Ab13 Bbm9 Gbmaj9 Gm7b5 Ab13sus',
+    tune: '<[db5@8] [bb4@6 ab4 f4] [gb4@8] [f4@6 ~@2]' +
+          ' [~ f4 ab4 c5 db5@4] [db5@3 bb4 f4@4] [db5@4 bb4@2 g4@2] [gb4@4 f4@2 eb4@2]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 64
 
 // ---------- CHORDS ----------
 // Each chord is its bass note | then the notes the guitar plays, low to high. These are the
@@ -148,7 +185,15 @@ for (const [name, text] of Object.entries(CHORDS)) {
   BASS[name] = [root, root - 5]
 }
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 8, 0, 8), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(8, 8), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const harmony = which.pick(themes.map(t => mini('<' + t.chords + '>')))
 const key = steer.lock('key', weighted(KEY_WEIGHTS, 16, 3.71, 8).fmap(i => KEYS[i]))
@@ -263,4 +308,4 @@ const hushPart = stack(
   celesta(.14),
 )
 
-energy.pick([guitarPart, bandPart, stringsPart, hushPart]).mul(gain(VOLUME)).early(SEED * 16)
+energy.pick([guitarPart, bandPart, stringsPart, hushPart]).mul(gain(VOLUME)).early(SEED * SET_BARS)

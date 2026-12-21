@@ -2,6 +2,8 @@
 // A slow waltz lilt (3 beats a bar). Every 8 bars it picks a theme and how full the glade is,
 // every 16 bars a key, and it keeps changing the fingerpicking, the harp and the choir.
 // All the sounds are made from scratch for this piece (samples/glade), not Strudel's own.
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(96 / 3) // 96 beats a minute, 3 beats a bar
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -17,30 +19,58 @@ const VOLUME = .35
 //           steps, [a | b] picks a or b at random. Each bar's steps should add up to 6.
 //   chords: one chord per bar, by name (see CHORDS below for the ones you can use).
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 //   pedal:  true if a low G can be held under the whole theme in the quiet parts
 //           (only for themes whose chords all sit well over a G).
 // The magic tricks in here: minor chords that turn to the major chord a fifth below
 // (Gm to C, with its bright E natural), major chords a third apart (E flat to B),
 // and the old storybook ending, D7 back home to G minor.
 const themes = [
-  { name: 'the lantern',    weight: 4, chords: 'Gm Eb Bb F Gm C D7 Gm',
+  // set 1
+  { name: 'the lantern',    set: 1, weight: 4, chords: 'Gm Eb Bb F Gm C D7 Gm',
     tune: '<[d5@2 g5 a5 bb5 d6] [c6@3 bb5 g5 eb5] [f5@2 bb5 c6 d6 f6] [eb6@3 d6 c6 a5]' +
           ' [bb5@2 a5 g5 d5 g5] [e6@4 d6 c6 | e6@2 g6 e6 d6 c6] [f#5@2 a5 c6 a5 f#5] [g5@6]>' },
-  { name: 'moss steps',     weight: 3, pedal: true, chords: 'Gm C Gm C Eb Bb Cm D',
+  { name: 'moss steps',     set: 1, weight: 3, pedal: true, chords: 'Gm C Gm C Eb Bb Cm D',
     tune: '<[g5@2 bb5 d6 ~ c6] [e6@3 g6 e6 c6] [d6@2 bb5 g5 bb5 d6] [g6@4 e6 c6]' +
           ' [bb5@2 g5 eb6@2 d6] [d6@2 c6 bb5 f5@2] [eb6@2 c6 g5 c6 eb6] [d6@2 a5 f#5 a5@2]>' },
-  { name: 'the hill opens', weight: 3, chords: 'Eb B Eb Bb Cm Ab D7 Gm',
+  { name: 'bramble path',   set: 1, weight: 3, chords: 'Gm D Gm Bb Eb Cm D7 Gm',
+    tune: '<[g5@2 bb5 a5 g5 d5] [f#5@3 a5 d6@2] [bb5@2 d6 c6 bb5 g5] [d6@4 bb5 c6]' +
+          ' [g5@2 bb5 eb6@2 d6] [c6@3 bb5 g5 eb5] [a5@2 c6 a5 f#5 a5 | f#5@2 a5 c6 d6 c6] [g5@6]>' },
+  { name: 'mirror pool',    set: 1, weight: 2, pedal: true, chords: 'Gm Eb Gm Eb C Cm Gm D',
+    tune: '<[d6@3 bb5 g5@2] [eb6@3 bb5 g5@2] [d6@2 bb5 c6 d6 bb5] [g5@6]' +
+          ' [e6@3 c6 g5@2] [eb6@3 c6 g5@2] [bb5@2 g5 a5 bb5 g5] [a5@4 f#5@2]>' },
+  // set 2
+  { name: 'the hill opens', set: 2, weight: 3, chords: 'Eb B Eb Bb Cm Ab D7 Gm',
     tune: '<[g5@2 bb5 eb6@3] [d#6@2 f#6 d#6 b5@2] [eb6@2 g6 eb6 bb5@2] [d6@3 c6 bb5 f5]' +
           ' [g5@2 c6 eb6 d6 c6] [c6@2 eb6 c6 ab5@2] [c6@2 a5 f#5 d5 f#5] [g5@6]>' },
-  { name: 'far fifth',      weight: 3, chords: 'Gm C Bb F Eb Ab Gm D',
+  { name: 'far fifth',      set: 2, weight: 3, chords: 'Gm C Bb F Eb Ab Gm D',
     tune: '<[bb5@3 a5 g5 a5] [g5@2 e5 g5 c6@2] [d6@3 c6 bb5 d6] [c6@4 a5 f5]' +
           ' [g5@2 bb5 eb6 d6 bb5] [c6@2 eb6 c6 ab5 c6] [bb5@3 a5 g5 d5] [a5@4 f#5 a5]>' },
-  { name: 'wonder',         weight: 2, chords: 'Bb F Gm Eb Bb D Eb F',
+  { name: 'owl light',      set: 2, weight: 3, chords: 'Bb Gm Eb F Bb Gm Ab D7',
+    tune: '<[f5@2 bb5 c6 d6 bb5] [d6@3 bb5 g5@2] [g5@2 bb5 eb6@2 d6] [c6@4 a5@2]' +
+          ' [d6@2 f6 d6 bb5 f5] [g5@3 bb5 d6 g6] [eb6@3 c6 ab5@2] [a5@2 c6 a5 f#5@2 | f#5@4 a5@2]>' },
+  { name: 'deep hollow',    set: 2, weight: 3, chords: 'Gm B Gm Eb Cm Ab D7 Gm',
+    tune: '<[bb5@3 a5 g5 d5] [d#6@3 b5 f#5@2] [g5@2 bb5 d6@3] [eb6@3 d6 bb5 g5]' +
+          ' [c6@2 eb6 g6 eb6 c6] [ab5@3 c6 eb6@2] [d6@2 c6 a5 f#5 a5] [g5@6 | g5@4 d5@2]>' },
+  // set 3
+  { name: 'wonder',         set: 3, weight: 2, chords: 'Bb F Gm Eb Bb D Eb F',
     tune: '<[f5@2 bb5 d6 f6@2] [c6@3 a5 f5 a5] [bb5@2 d6 g6 f6 d6] [eb6@4 d6 bb5]' +
           ' [d6@2 f6 d6 bb5 f5] [f#5@3 a5 d6 f#6] [g6@3 f6 eb6 bb5] [c6@2 a5 f5 a5@2]>' },
-  { name: 'firefly',        weight: 2, pedal: true, chords: 'Gm Gm C C Eb Eb D D',
+  { name: 'firefly',        set: 3, weight: 2, pedal: true, chords: 'Gm Gm C C Eb Eb D D',
     tune: '<[~@3 d6@3] [g5@6] [~@3 e6@3] [g6@6] [~@3 bb5 c6 d6] [g6@6] [~@3 f#6 e6 d6] [a5@6]>' },
+  { name: 'thistledown',    set: 3, weight: 3, chords: 'Eb Bb F Gm Eb Bb C D',
+    tune: '<[g5@2 bb5 eb6@2 g6] [f6@3 d6 bb5@2] [c6@2 a5 f5 a5 c6] [d6@4 bb5 g5]' +
+          ' [bb5@2 eb6 f6 g6 eb6] [d6@3 bb5 f5@2] [e6@2 g6 e6 c6 g5] [f#5@3 a5 d6@2]>' },
+  { name: 'sleeping fox',   set: 3, weight: 2, pedal: true, chords: 'Gm Cm Gm C Eb Cm D D',
+    tune: '<[d6@4 ~@2] [~@3 g6 eb6 c6] [bb5@6] [~@2 e6 g6@3] [g6@3 eb6 bb5@2] [c6@6] [~@3 a5 d6 f#6] [f#5@6]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 96
 
 // ---------- CHORDS ----------
 // The notes of each chord the themes can use. Add your own the same way.
@@ -117,7 +147,15 @@ for (const [name, notes] of Object.entries(CHORDS)) {
   VOICE[name] = [40 + (pcs[0] - 4 + 12) % 12, ...up]
 }
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 8, 0, 8), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(8, 8), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const harmony = which.pick(themes.map(t => mini('<' + t.chords + '>')))
 const key = steer.lock('key', weighted(KEY_WEIGHTS, 16, 3.71).fmap(i => KEYS[i]))
@@ -187,4 +225,4 @@ const mist = stack(
   lowNote(.24)
 )
 
-energy.pick([dusk, glow, bloom, mist]).mul(gain(VOLUME)).early(SEED * 16)
+energy.pick([dusk, glow, bloom, mist]).mul(gain(VOLUME)).early(SEED * SET_BARS)

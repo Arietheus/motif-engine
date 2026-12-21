@@ -10,7 +10,7 @@ That's 30 seconds of steering: black ice gets dropped into its half-time part an
 
 ## The pieces
 
-None of them are recordings. Each one is a set of themes plus a few rules about when to change theme, key or part, and every time you press Play it starts somewhere new.
+None of them are recordings. Each one is a set of themes plus a few rules about when to change theme, key or part, and every time you press Play it starts somewhere new. Every piece has twelve themes in three sets, and it moves on to the next set every three minutes or so, so a long listen doesn't keep circling the same few tunes.
 
 - **never home** was the first. It's all piano, built around a four-note climb that almost gets home and slips a half step off it. It drifts between E♭, G and B and between hush, warm and full.
 - **skip rope** is the happy one, 148 BPM, chopped electric-piano chords with a lead or a whistle on top.

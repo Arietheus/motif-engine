@@ -2,6 +2,8 @@
 // Every 4 bars it picks a theme, every 8 bars how busy the band is and who sings the tune,
 // every 16 bars a key, and it keeps changing the chopped chords, the bass and the drums.
 // All the sounds are made from scratch for this piece (samples/toybox), not Strudel's own.
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(148 / 4) // 148 beats a minute, 4 beats a bar
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -18,23 +20,44 @@ const VOLUME = .38
 //   chords: one chord per bar, named by its root (C D E F G A B). The chord is built from
 //           C major's own notes, so F = F major 7, G = G7, E = E minor 7, A = A minor 7.
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 // To add your own theme: copy a line, change the tune and chords, and give it a weight.
 const themes = [
-  { name: 'skip rope',    weight: 4, chords: 'F G E A',
+  // set 1
+  { name: 'skip rope',    set: 1, weight: 4, chords: 'F G E A',
     tune: '<[a5 ~ c6 ~ d6 c6 ~ a5] [g5 ~ b5 d6 ~ b5 g5 ~] [e5 g5 ~ b5 ~ e6 d6 b5] [c6 ~ a5 ~ e5@2 ~ ~ | c6 ~ a5 ~ ~ [g5 a5] c6 ~]>' },
-  { name: 'hopscotch',    weight: 4, chords: 'C G A F',
+  { name: 'hopscotch',    set: 1, weight: 4, chords: 'C G A F',
     tune: '<[c6 ~ e6 g6 ~ e6 ~ d6] [d6 ~ b5 g5 ~ d6 b5 ~] [c6 e6 ~ a6 g6 ~ e6 ~] [f6 e6 d6 c6 ~ a5 c6@2]>' },
-  { name: 'bubblegum',    weight: 3, chords: 'A F C G',
+  { name: 'jelly beans',  set: 1, weight: 3, chords: 'A D G C',
+    tune: '<[e6 ~ c6 e6 ~ a6 ~ e6] [f6 ~ d6 a5 ~ d6 f6 ~] [g6 ~ f6 d6 ~ b5 ~ d6] [c6 ~ e6 ~ g6 ~ [e6 d6] ~ | c6 ~ ~ g5 c6 ~ ~ ~]>' },
+  { name: 'chalk lines',  set: 1, weight: 2, chords: 'F E D G',
+    tune: '<[a6 ~ f6 ~ c6 ~ f6 a6] [g6 ~ e6 ~ b5 ~ e6 g6] [f6 ~ d6 ~ a5 ~ d6 f6] [d6 e6 f6 g6 ~ b6 ~ ~ | d6 ~ b5 ~ g5 ~ ~ ~]>' },
+  // set 2
+  { name: 'bubblegum',    set: 2, weight: 3, chords: 'A F C G',
     tune: '<[e6 ~ ~ e6 ~ d6 c6 ~] [a5 ~ c6 ~ ~ f6 ~ e6] [g6 ~ e6 ~ c6 d6 e6 ~] [d6 ~ b5 ~ g5 ~ [a5 b5] ~ | d6 ~ g6 ~ ~ ~ ~ ~]>' },
-  { name: 'paper planes', weight: 3, chords: 'F C D G',
+  { name: 'paper planes', set: 2, weight: 3, chords: 'F C D G',
     tune: '<[c6 d6 f6 ~ a6 ~ g6 f6] [e6 ~ c6 ~ g5 ~ c6 ~] [d6 f6 a6 ~ f6 ~ d6 ~] [b5 d6 g6 ~ ~ f6 ~ d6]>' },
-  { name: 'tiny parade',  weight: 2, chords: 'C A D G',
+  { name: 'scooter',      set: 2, weight: 3, chords: 'C E F G',
+    tune: '<[c6 d6 e6 ~ g6 ~ e6 ~] [b5 ~ e6 ~ g6 ~ b6 ~] [a6 ~ f6 ~ c6 ~ a5 c6] [b5 ~ d6 ~ g6 ~ f6@2]>' },
+  { name: 'lemonade',     set: 2, weight: 2, chords: 'D G C A',
+    tune: '<[~ f6 ~ a6 ~ f6 d6 ~] [~ g6 ~ b6 ~ g6 d6 ~] [e6 ~ g6 c7 ~ g6 e6 ~] [c6 ~ e6 ~ a6 ~ ~ ~ | c6 ~ e6 ~ ~ [d6 e6] c6 ~]>' },
+  // set 3
+  { name: 'kite string',  set: 3, weight: 3, chords: 'F G A G',
+    tune: '<[c6 ~ a5 ~ c6 f6 ~ e6] [d6 ~ b5 ~ d6 g6 ~ f6] [e6 ~ c6 ~ e6 a6 ~ g6] [f6 e6 d6 ~ b5 ~ g5 ~]>' },
+  { name: 'tiny parade',  set: 3, weight: 2, chords: 'C A D G',
     tune: '<[g6 ~ e6 c6 ~ c6 d6 e6] [~ c6 ~ a5 e6 ~ c6 ~] [f6 ~ d6 a5 ~ a5 b5 c6] [d6 ~ g6 ~ f6 e6 d6 b5]>' },
-  { name: 'puddles',      weight: 2, chords: 'F G C A',
+  { name: 'puddles',      set: 3, weight: 2, chords: 'F G C A',
     tune: '<[~ ~ a6 ~ g6 ~ e6 ~] [~ ~ g6 ~ f6 ~ d6 ~] [~ e6 g6 ~ c7 ~ g6 ~] [a6 ~ e6 ~ c6 ~ ~ ~]>' },
-  { name: 'breather',     weight: 1, chords: 'F G E A',
+  { name: 'breather',     set: 3, weight: 1, chords: 'F G E A',
     tune: '<[~ ~ c6 ~ ~ ~ a5 ~] [~ ~ b5 ~ ~ d6 ~ ~] [~ ~ e6 ~ ~ ~ b5 ~] ~>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 112
 
 // ---------- KEYS ----------
 // Every 16 bars it picks one of these keys (half steps away from C): A, B flat, C, D.
@@ -91,7 +114,15 @@ const choice = (list, bars, salt) => every(bars, list.length, salt).pick(list.ma
 const DEG = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }
 const roots = c => mini('<' + c.split(' ').map(x => DEG[x]).join(' ') + '>')
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 4, 0, 4), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(4, 4), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const root = which.pick(themes.map(t => roots(t.chords)))
 const key = steer.lock('key', every(16, KEYS.length, 3.71).fmap(i => KEYS[i]))
@@ -177,4 +208,4 @@ const shine = stack(
   shineDrums
 )
 
-energy.pick([bubble, bounce, shine]).mul(gain(VOLUME)).early(SEED * 16)
+energy.pick([bubble, bounce, shine]).mul(gain(VOLUME)).early(SEED * SET_BARS)

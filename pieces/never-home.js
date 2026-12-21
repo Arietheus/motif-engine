@@ -1,6 +1,8 @@
 // "never home (endless)" - all piano, plays forever and never the same way twice
 // Every 4 bars it picks a theme, every 8 bars a key and a loudness,
 // and it keeps changing the rolling piano underneath.
+// Its twelve themes come in three sets. One set plays at a time, and every three minutes
+// or so it moves on to the next, so a long listen keeps changing.
 setcpm(23)
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
@@ -19,22 +21,45 @@ const M = '[[b4 d5 g5 f#5@3] | [b4@2 d5 g5@2 f#5@5] | [b4 d5 g5@3 f#5@3]]'
 //   chords: one chord per bar, named by its root (G A B C D E F#). The chord is built from
 //           G major's own notes, so C = C major 7, E = E minor 7, D = D7, B = B minor 7.
 //   weight: how often it gets picked compared with the others (bigger = more often).
+//   set:    which set of main themes it belongs to (see MAIN THEMES below).
 // To add your own theme: copy a line, change the tune and chords, and give it a weight.
 // To hear the motif more or less often, change the weights of the themes that have M in them.
 const themes = [
-  { name: 'never home',        weight: 4, chords: 'C B A E',
+  // set 1
+  { name: 'never home',        set: 1, weight: 4, chords: 'C B A E',
     tune: '<M [~@3 e5@2 d5] [c5@4 b4@2] g4>' },
-  { name: 'never home chorus', weight: 4, chords: 'C D B E',
-    tune: '<M [a5@4 g5@2] [f#5@2 d5@4] [~@2 d5 e5 g5@2]>' },
-  { name: 'turned around',     weight: 3, chords: 'G C A D',
-    tune: '<[g5 f#5 d5 b4@3] M [e5@4 d5@2 | e5@2 d5@4] [b4@2 c5@4]>' },
-  { name: 'drift',             weight: 2, chords: 'A E C D',
+  { name: 'drift',             set: 1, weight: 2, chords: 'A E C D',
     tune: '<[d5@4 c5@2] [b4@2 a4@4] [g4 a4 b4@4 | g4@2 a4 b4@3] [a4@6 | M]>' },
-  { name: 'lantern',           weight: 2, chords: 'E C D B',
+  { name: 'porch light',       set: 1, weight: 3, chords: 'G E C D',
+    tune: '<[d5@2 b4 d5 g5@2] [e5@4 d5@2] [c5@2 e5 g5 a5@2 | c5@2 e5@2 g5@2] M>' },
+  { name: 'paper boat',        set: 1, weight: 2, chords: 'A D G C',
+    tune: '<[a4@2 c5 e5@3 | a4 c5 e5@4] [f#5@3 e5 d5@2] M [e5@4 c5@2 | e5@2 g5@2 e5@2]>' },
+  // set 2
+  { name: 'never home chorus', set: 2, weight: 4, chords: 'C D B E',
+    tune: '<M [a5@4 g5@2] [f#5@2 d5@4] [~@2 d5 e5 g5@2]>' },
+  { name: 'lantern',           set: 2, weight: 2, chords: 'E C D B',
     tune: '<[e5@2 f#5 g5@3] [a5@4 e5@2] [d5@2 e5 f#5@3 | d5 e5 f#5@4] [b4@6 | M]>' },
-  { name: 'breathe',           weight: 1, chords: 'C D B E',
+  { name: 'streetlamp',        set: 2, weight: 3, chords: 'E C G D',
+    tune: '<[g5@2 e5 b4@3] [c5 e5 g5@3 e5] M [a5@4 f#5@2 | a5@2 g5@2 f#5@2]>' },
+  { name: 'long way round',    set: 2, weight: 2, chords: 'A B C D',
+    tune: '<[e5@3 c5 a4@2] [f#5@3 d5 b4@2] [g5@3 e5 c5@2] [M | a5@4 ~@2]>' },
+  // set 3
+  { name: 'turned around',     set: 3, weight: 3, chords: 'G C A D',
+    tune: '<[g5 f#5 d5 b4@3] M [e5@4 d5@2 | e5@2 d5@4] [b4@2 c5@4]>' },
+  { name: 'breathe',           set: 3, weight: 1, chords: 'C D B E',
     tune: '<~ [~@3 a5@3] ~ [~@3 f#5@3]>' },
+  { name: 'quiet road',        set: 3, weight: 2, chords: 'G B E C',
+    tune: '<[b4@4 a4 g4] [d5@4 f#5@2] [e5@6 | M] [~@2 c5 e5 g5@2]>' },
+  { name: 'last bus',          set: 3, weight: 3, chords: 'C D G G',
+    tune: '<[e5 g5 a5@4 | e5@2 g5@4] [a5@3 f#5 d5@2] M [d5@2 b4@2 g4@2 | ~@6]>' },
 ]
+
+// ---------- MAIN THEMES ----------
+// The themes come in sets (set: 1, 2 or 3 above). Only one set plays at a time, and every
+// SET_BARS bars (about three minutes) the piece moves on to the next set, so a long listen keeps
+// moving through different main themes. Holding a theme from the page still holds it,
+// whichever set it's in. To change how long a set lasts, change SET_BARS.
+const SET_BARS = 72
 
 // ---------- PIANO SOUNDS ----------
 // Which recorded piano layer each loudness uses. These come from the Salamander Grand Piano
@@ -85,7 +110,15 @@ const DEG = { G: 0, A: 1, B: 2, C: 3, D: 4, E: 5, 'F#': 6 }
 const sing = t => note(mini(t.replaceAll('M', M)))
 const roots = c => mini('<' + c.split(' ').map(x => DEG[x]).join(' ') + '>')
 
-const which = steer.lock('theme', weighted(themes.map(t => t.weight), 4, 0, 4), themes.map(t => t.name))
+// the main themes: only the set that's on now gets picked from, and the sets take turns,
+// one every SET_BARS bars (the Variety slider stretches that too, and Still stays on the set)
+const SETS = [...new Set(themes.map(t => t.set ?? 1))]
+const mainThemes = (bars, phrase) => signal(t => Math.floor(t)).segment(1).fmap(k => {
+  const set = SETS[steer.block(k, SET_BARS, phrase) % SETS.length]
+  const bag = themes.flatMap((t, i) => ((t.set ?? 1) === set ? Array(t.weight).fill(i) : []))
+  return bag[Math.floor(dice(steer.block(k, bars, phrase), 0) * bag.length)]
+})
+const which = steer.lock('theme', mainThemes(4, 4), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => sing(t.tune)))
 const root = which.pick(themes.map(t => roots(t.chords)))
 const key = steer.lock('key', every(8, KEYS.length, 3.71).fmap(i => KEYS[i]))
@@ -123,4 +156,4 @@ const full = stack(
   bass(true, PIANO.full).clip(1.05).gain(.62)
 ).lpf(5000)
 
-energy.pick([hush, warm, full]).early(SEED * 8)
+energy.pick([hush, warm, full]).early(SEED * SET_BARS)

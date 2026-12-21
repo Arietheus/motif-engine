@@ -61,6 +61,22 @@ The `|` choices are worth using. A theme that sometimes ends differently goes a 
 
 Keep the `const themes = [` line and the closing `]` on its own line. The page finds your theme names by reading that block, so it can fill the menu before anything plays.
 
+### Sets of main themes (optional)
+
+Once a piece has a lot of themes, it can play them in sets instead of all mixed together. The seven pieces in the menu each have twelve themes in three sets of four: one set plays for about three minutes, then the next one takes over.
+
+Give each theme a `set` number and add `SET_BARS`, how many bars each set lasts:
+
+```js
+const themes = [
+  { name: 'climb', set: 1, weight: 2, chords: 'C F G C', tune: '...' },
+  { name: 'fall',  set: 2, weight: 1, chords: 'A F G G', tune: '...' },
+]
+const SET_BARS = 72
+```
+
+Then swap the starter's `which` line for the `mainThemes` version from any of the pieces (look for "the main themes" in [`never-home.js`](pieces/never-home.js)), and end the file with `.early(SEED * SET_BARS)` so each stream starts at the top of a set. Keep `SET_BARS` a multiple of twice the bars between theme changes, so a set never ends halfway through a theme. The Theme menu groups the themes by set, and holding one still holds it whichever set is playing.
+
 ## 4. Keys and parts
 
 ```js
