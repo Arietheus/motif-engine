@@ -4,6 +4,8 @@
   toybox  the sounds for skip rope (samples/toybox)
   glade   the sounds for will-o'-the-wisp (samples/glade)
   garage  the sounds for black ice (samples/garage)
+  bossa   the nylon guitar and soft drums for velvet hour (samples/bossa); its cello, viola,
+          flute, double bass, rim and shaker are recordings, made by import-vsco.py instead
 
 Every sound here is synthesised by this script (additive and FM synthesis plus filtered
 noise), so the samples belong to this project and carry its license like any other file.
@@ -500,6 +502,66 @@ def render_garage():
     finish(out, sounds)
 
 
+# ======================== bossa (velvet hour) ========================
+# A nylon-string guitar for bossa nova chords, darker and shorter than the glade guitar (a thumb
+# and fingers close to the sound hole, with the palm resting near the bridge), and the soft parts
+# of a bossa drum kit played with brushes: a felt kick, the hi-hat closed with the foot, and a
+# brush swish. The rest of velvet hour's band are recordings (see import-vsco.py).
+
+brng = np.random.default_rng(31)  # its own dice, so the other sets come out the same
+
+
+def nylon(midi):
+    """Nylon-string guitar for bossa chords: round, dark and soon damped."""
+    global grng
+    saved, grng = grng, brng  # pluck() rolls grng's dice; use this set's own
+    try:
+        f = hz(midi)
+        ring = 1.7 * (110 / f) ** 0.35
+        return pluck(f, 2.4, position=0.21, tilt=1.3, ring=ring, damping=0.75, bright=1700, body=0.22)
+    finally:
+        grng = saved
+
+
+def felt_kick():
+    """A soft kick played with a felt beater: a low round thud, no click."""
+    t = t_axis(0.5)
+    freq = 52 + 38 * np.exp(-t / 0.03)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t / 0.16)
+    thump = spectrum_shape(brng.standard_normal(len(t)), lowpass(700, 2)) * np.exp(-t / 0.012)
+    x = body + normalise(thump, 0.35)
+    return fade(x * np.clip(t / 0.004, 0, 1), 0.0, 0.08)
+
+
+def chick():
+    """The hi-hat closed with the foot: a short, soft chick."""
+    t = t_axis(0.09)
+    noise = spectrum_shape(brng.standard_normal(len(t)), lambda f: bandpass(7000, 1.2)(f) * lowpass(10000)(f))
+    env = np.clip(t / 0.002, 0, 1) * np.exp(-t / 0.018)
+    return fade(normalise(noise, 1.0) * env, 0.0, 0.02)
+
+
+def brush():
+    """A brush swept across the snare: soft noise that swells and fades."""
+    t = t_axis(0.32)
+    noise = spectrum_shape(brng.standard_normal(len(t)), lambda f: bandpass(3500, 0.7)(f) * lowpass(8000)(f))
+    env = np.clip(t / 0.035, 0, 1) ** 1.5 * np.exp(-np.clip(t - 0.035, 0, None) / 0.09)
+    return fade(normalise(noise, 1.0) * env, 0.0, 0.04)
+
+
+def render_bossa():
+    out = os.path.join(SAMPLES, 'bossa')
+    clear(out)
+    sounds = {}
+    render_pitched(out, sounds, [('nylon', nylon, 36, 76, 4, 0.7)], quality=6)  # C2 to E5
+    drums = {'kick': felt_kick(), 'chick': chick(), 'brush': brush()}
+    for name, x in drums.items():
+        write_mp3(normalise(x, 0.8), out, f'{name}.mp3', 6)
+        sounds[name] = [f'{name}.mp3']
+    print('drums:', ', '.join(drums))
+    finish(out, sounds)
+
+
 # ---------------- writing files ----------------
 
 def write_mp3(x, out, name, quality=4):
@@ -577,7 +639,7 @@ def render_glade():
     finish(out, sounds)
 
 
-SETS = {'toybox': render_toybox, 'glade': render_glade, 'garage': render_garage}
+SETS = {'toybox': render_toybox, 'glade': render_glade, 'garage': render_garage, 'bossa': render_bossa}
 
 
 def main():

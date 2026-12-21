@@ -1,0 +1,65 @@
+{
+  "cello": {
+    "C2": "cello-C2.mp3",
+    "E2": "cello-E2.mp3",
+    "G2": "cello-G2.mp3",
+    "B2": "cello-B2.mp3",
+    "D3": "cello-D3.mp3",
+    "F3": "cello-F3.mp3",
+    "A3": "cello-A3.mp3",
+    "C4": "cello-C4.mp3",
+    "E4": "cello-E4.mp3",
+    "G4": "cello-G4.mp3",
+    "B4": "cello-B4.mp3",
+    "D5": "cello-D5.mp3"
+  },
+  "viola": {
+    "C3": "viola-C3.mp3",
+    "E3": "viola-E3.mp3",
+    "G3": "viola-G3.mp3",
+    "B3": "viola-B3.mp3",
+    "D4": "viola-D4.mp3",
+    "F4": "viola-F4.mp3",
+    "A4": "viola-A4.mp3",
+    "C5": "viola-C5.mp3",
+    "E5": "viola-E5.mp3",
+    "G5": "viola-G5.mp3"
+  },
+  "flute": {
+    "C4": "flute-C4.mp3",
+    "E4": "flute-E4.mp3",
+    "A4": "flute-A4.mp3",
+    "C5": "flute-C5.mp3",
+    "E5": "flute-E5.mp3",
+    "A5": "flute-A5.mp3",
+    "C6": "flute-C6.mp3",
+    "E6": "flute-E6.mp3",
+    "A6": "flute-A6.mp3"
+  },
+  "upright": {
+    "E1": "upright-E1.mp3",
+    "Fs1": "upright-Fs1.mp3",
+    "G1": "upright-G1.mp3",
+    "As1": "upright-As1.mp3",
+    "C2": "upright-C2.mp3",
+    "E2": "upright-E2.mp3",
+    "Fs2": "upright-Fs2.mp3",
+    "Gs2": "upright-Gs2.mp3",
+    "A2": "upright-A2.mp3",
+    "Cs3": "upright-Cs3.mp3",
+    "E3": "upright-E3.mp3"
+  },
+  "rim": [
+    "rim.mp3"
+  ],
+  "shaker": [
+    "shaker-1.mp3",
+    "shaker-2.mp3",
+    "shaker-3.mp3",
+    "shaker-4.mp3",
+    "shaker-5.mp3",
+    "shaker-6.mp3",
+    "shaker-7.mp3",
+    "shaker-8.mp3"
+  ]
+}

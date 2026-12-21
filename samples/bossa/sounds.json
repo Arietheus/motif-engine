@@ -1,0 +1,24 @@
+{
+  "nylon": {
+    "C2": "nylon-C2.mp3",
+    "E2": "nylon-E2.mp3",
+    "Gs2": "nylon-Gs2.mp3",
+    "C3": "nylon-C3.mp3",
+    "E3": "nylon-E3.mp3",
+    "Gs3": "nylon-Gs3.mp3",
+    "C4": "nylon-C4.mp3",
+    "E4": "nylon-E4.mp3",
+    "Gs4": "nylon-Gs4.mp3",
+    "C5": "nylon-C5.mp3",
+    "E5": "nylon-E5.mp3"
+  },
+  "kick": [
+    "kick.mp3"
+  ],
+  "chick": [
+    "chick.mp3"
+  ],
+  "brush": [
+    "brush.mp3"
+  ]
+}

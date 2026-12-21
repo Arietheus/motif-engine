@@ -48,5 +48,15 @@
     "sounds": ["salamander"],
     "about": "A classical piano sonata in the style of Mozart: running scales, turns and trills over a busy left hand, a stormy turn to C minor, hands that answer each other and a development that wanders through keys, in a new order every time.",
     "details": ["solo piano", "120 BPM", "C · E♭ · F · G major", "6 themes"]
+  },
+  {
+    "id": "velvet-hour",
+    "title": "velvet hour",
+    "subtitle": "endless",
+    "file": "pieces/velvet-hour.js",
+    "key": "D♭ major",
+    "sounds": ["salamander", "glade", "chamber", "bossa"],
+    "about": "A slow bossa nova with no singer: a soft nylon guitar under jazz chords, and a cello singing the tune while a felted piano answers, in a new order every time.",
+    "details": ["guitar, cello, piano, double bass, brushes, flute, strings", "84 BPM", "A♭ · B · D♭ · E♭", "6 themes"]
   }
 ]

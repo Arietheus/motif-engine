@@ -1,7 +1,7 @@
 # motif-engine
 
 A music engine that takes a motif and a mood and keeps playing forever, never the same way twice.
-It has five pieces so far, picked from the **Piece** dropdown at the top of the page:
+It has six pieces so far, picked from the **Piece** dropdown at the top of the page:
 
 - **never home (endless)**, an all-piano piece. Every 4 bars it picks one of its themes, every
   8 bars a key (E♭, G or B) and a loudness (hush, warm or full), and it keeps changing the rolling
@@ -28,12 +28,20 @@ It has five pieces so far, picked from the **Piece** dropdown at the top of the 
   and a development that sequences through five keys. Every theme is an 8-bar question and answer.
   Every 16 bars it picks a theme (so you usually hear it twice, like the repeats in a sonata) and a
   key (C, the dominant G, F or E♭), and every 8 bars how it's played (dolce, alberti or brillante).
+- **velvet hour (endless)**, a slow bossa nova at 84 BPM with no singer: a soft nylon guitar plays
+  the bossa rhythm under jazz chords (ii–V–I loops, chords sliding down by half steps), a cello
+  section sings the tune, a felted piano answers it, and a double bass, brushes and a cross-stick
+  keep it moving. Every 8 bars it picks a theme and how full the band is (guitar alone, the band,
+  the band with strings and a choir, or a hush with only the strings), and every 16 bars a key
+  (A♭, B, D♭ or E♭). Its cello, violas, flute and double bass are real recordings from the free
+  VSCO 2 Community Edition library.
 
 **Listen in your browser:** <https://arietheus.github.io/motif-engine/>
 (press Play, and it keeps going until you stop it). Or hear [preview.mp3](preview.mp3),
 2½ minutes of one stream of never home.
 
-All the sounds are bundled in this repo (a real grand piano, and synthesised sounds for the other pieces),
+All the sounds are bundled in this repo (a real grand piano, real chamber-orchestra recordings, and
+synthesised sounds for the rest),
 so it also runs offline on your own computer.
 
 ## Steer it
@@ -87,8 +95,9 @@ The site is served by GitHub Pages straight from the `main` branch, so anything 
 Each piece is one file in the [`pieces`](pieces) folder: never home is
 [`pieces/never-home.js`](pieces/never-home.js), skip rope is
 [`pieces/skip-rope.js`](pieces/skip-rope.js), will-o’-the-wisp is
-[`pieces/will-o-the-wisp.js`](pieces/will-o-the-wisp.js) and black ice is
-[`pieces/black-ice.js`](pieces/black-ice.js). They're ordinary [Strudel](https://strudel.cc) code with
+[`pieces/will-o-the-wisp.js`](pieces/will-o-the-wisp.js), black ice is
+[`pieces/black-ice.js`](pieces/black-ice.js) and velvet hour is
+[`pieces/velvet-hour.js`](pieces/velvet-hour.js). They're ordinary [Strudel](https://strudel.cc) code with
 comments explaining each part. Edit it in any text editor, save, and press **Play** (or
 **New stream**) in the browser: the page reads the file fresh each time.
 If something in it breaks, the page shows the error under the buttons.
@@ -112,7 +121,8 @@ If something in it breaks, the page shows the error under the buttons.
    Put a comma between entries. `id` is also the page address for it, like `…/motif-engine/#undertow`.
    `sounds` lists the sound sets in [`samples`](samples) that the piece uses, so the page only
    loads what it needs: `salamander` (the piano), `toybox` (skip rope's sounds), `glade`
-   (will-o’-the-wisp's sounds) and `garage` (black ice's sounds).
+   (will-o’-the-wisp's sounds), `garage` (black ice's sounds), `chamber` (velvet hour's recorded
+   cello, violas, flute, double bass, rim and shaker) and `bossa` (velvet hour's guitar and soft drums).
    `key` is the key the piece is written in, so the **Key** menu can name the keys.
    If you copied an existing piece, the **Steer it** controls work with it straight away: they use
    its `themes` list, its `KEYS`, its `ENERGY_WEIGHTS` or `PART_WEIGHTS`, and the `steer` lines in
@@ -125,6 +135,9 @@ The piano sounds are `piano_soft`, `piano` and `piano_loud`. The toybox sounds a
 `choir`, `celesta` and `bowed` (see [`samples/glade/README.md`](samples/glade/README.md)).
 The garage sounds are `cowbell`, `sub`, `dirt`, `subdrop`, `dirtdrop`, `reese`, `kick`, `snare`,
 `clap`, `hat`, `openhat` and `boom` (see [`samples/garage/README.md`](samples/garage/README.md)).
+The chamber sounds are `cello`, `viola`, `flute`, `upright` (a plucked double bass), `rim` and
+`shaker` (see [`samples/chamber/README.md`](samples/chamber/README.md)), and the bossa sounds are
+`nylon`, `kick`, `chick` and `brush` (see [`samples/bossa/README.md`](samples/bossa/README.md)).
 Any piece can use any set.
 
 ### Add a theme to never home
@@ -148,6 +161,9 @@ and bell runs are lists you can add to as well. will-o’-the-wisp's themes are 
 [`pieces/will-o-the-wisp.js`](pieces/will-o-the-wisp.js). black ice's riffs are 2 bars of cowbell
 in D phrygian with 16 steps a bar (or 12 for triplets), each with an answer riff for the switch
 parts and the roots its 808 sits on; see the top of [`pieces/black-ice.js`](pieces/black-ice.js).
+velvet hour's themes are 8 bars in D♭ major with 8 steps a bar, and name their jazz chords
+(`Ebm9 Ab13 Dbmaj9 …`), each spelled out as a bass note and four guitar notes in its `CHORDS`
+list; see the top of [`pieces/velvet-hour.js`](pieces/velvet-hour.js).
 
 ### Other things to try
 
@@ -168,6 +184,7 @@ parts and the roots its 808 sits on; see the top of [`pieces/black-ice.js`](piec
 | `pieces/skip-rope.js` | skip rope (endless), in Strudel code |
 | `pieces/will-o-the-wisp.js` | will-o’-the-wisp (endless), in Strudel code |
 | `pieces/black-ice.js` | black ice (endless), in Strudel code |
+| `pieces/velvet-hour.js` | velvet hour (endless), in Strudel code |
 | `index.html`, `style.css`, `app.js` | The page: offers the pieces in a dropdown, loads Strudel and each piece's sounds, plays, draws the notes and runs the Steer it controls |
 | `fonts/` | The typefaces Fraunces and IBM Plex Mono, with their licenses |
 | `vendor/strudel/` | Strudel's browser bundle (`@strudel/web` 1.4.0), unchanged, with its license |
@@ -177,7 +194,10 @@ parts and the roots its 808 sits on; see the top of [`pieces/black-ice.js`](piec
 | `samples/toybox/` | skip rope's synthesised sounds, MP3, about 0.5 MB |
 | `samples/glade/` | will-o’-the-wisp's synthesised sounds, MP3, about 0.8 MB |
 | `samples/garage/` | black ice's synthesised sounds, MP3, about 0.3 MB |
-| `scripts/render-sounds.py` | Makes the toybox, glade and garage sounds from scratch (Python with numpy, and ffmpeg) |
+| `samples/chamber/` | velvet hour's recorded cello, violas, flute, double bass, rim and shaker (VSCO 2 CE), MP3, about 1.6 MB |
+| `samples/bossa/` | velvet hour's synthesised guitar and soft drums, MP3, about 0.1 MB |
+| `scripts/render-sounds.py` | Makes the toybox, glade, garage and bossa sounds from scratch (Python with numpy, and ffmpeg) |
+| `scripts/import-vsco.py` | Makes the chamber sounds from a copy of VSCO 2 CE (Python with numpy, and ffmpeg) |
 | `preview.mp3` | A 2½-minute recording of one stream of never home |
 
 On your own computer the page needs the small server, because browsers won't load sounds from a file opened by double-click.
@@ -198,15 +218,24 @@ For this project they were cut down: 3 of the 16 loudness layers (6, 10 and 14),
 shortened to 7 seconds with a fade-out, made slightly louder or quieter per layer, and converted
 from FLAC to MP3. See [`samples/salamander/README.md`](samples/salamander/README.md).
 
-**skip rope's, will-o’-the-wisp's and black ice's sounds** in `samples/toybox`, `samples/glade`
-and `samples/garage` are not recordings: they're synthesised from scratch by
-`scripts/render-sounds.py` for this project and share its license. See
-[`samples/toybox/README.md`](samples/toybox/README.md),
-[`samples/glade/README.md`](samples/glade/README.md) and
-[`samples/garage/README.md`](samples/garage/README.md).
+**velvet hour's cello, violas, flute, double bass, rim and shaker** in `samples/chamber` are
+recordings from [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian
+Studios (Sam Gossner, with Simon Dalzell; sample cutting by Elan Hickler/Soundemote), released
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). With thanks, as they ask:
+more about the library at <http://vis.versilstudios.net/vsco-community.html>. For this project
+each note was fine-tuned, trimmed, shortened with a fade-out, evened out in loudness and converted
+to MP3; see [`samples/chamber/README.md`](samples/chamber/README.md).
+
+**skip rope's, will-o’-the-wisp's and black ice's sounds, and velvet hour's guitar and soft drums**
+in `samples/toybox`, `samples/glade`, `samples/garage` and `samples/bossa` are not recordings:
+they're synthesised from scratch by `scripts/render-sounds.py` for this project and share its
+license. See [`samples/toybox/README.md`](samples/toybox/README.md),
+[`samples/glade/README.md`](samples/glade/README.md),
+[`samples/garage/README.md`](samples/garage/README.md) and
+[`samples/bossa/README.md`](samples/bossa/README.md).
 
 **This project** is licensed under the GNU AGPL-3.0 (or any later version), the same as Strudel.
 See [LICENSE](LICENSE). In short, you can share and change it, but if you share it (or run it
 for others over a network), you have to share your source code under the same license too.
-The piano samples keep their own CC BY 3.0 license, and the fonts in `fonts/` keep the
+The piano samples keep their own CC BY 3.0 license, the chamber samples stay CC0, and the fonts in `fonts/` keep the
 SIL Open Font License 1.1 (Fraunces © The Fraunces Project Authors; IBM Plex Mono © IBM Corp.).
