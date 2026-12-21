@@ -1,6 +1,6 @@
 # motif-engine
 
-Six pieces, from drift phonk to a Mozart-ish sonatina, that never play the same way twice, and you can steer them live.
+Seven pieces, from drift phonk to a Mozart-ish sonatina to Christmas music, that never play the same way twice, and you can steer them live.
 
 **[Play it in your browser](https://arietheus.github.io/motif-engine/)**. Nothing to install, press Play and it goes until you stop it.
 
@@ -18,6 +18,7 @@ None of them are recordings. Each one is a set of themes plus a few rules about 
 - **black ice** is drift phonk at 145 BPM. Crushed cowbell riff, distorted 808 on every kick. It has a rush part where the 808 bounces in octaves.
 - **sonatina** is a piano sonata in the style of Mozart, 120 BPM. Alberti bass, trills, a stormy theme in C minor and a development section that goes through five keys before it finds its way back.
 - **velvet hour** is a slow bossa nova with no singer: nylon guitar, a cello on the tune and a soft piano answering it. The cello, violas, flute and double bass are real recordings (VSCO 2 Community Edition).
+- **snow globe** is Christmas, swung at 116 BPM: sleigh bells in eighth notes, a glockenspiel doubling the tune, and the major chord that turns minor before it goes home. It moves between a quiet fireside part, a full band, violins and horns, and a sleigh ride with temple blocks for hooves.
 
 ## Steering
 
@@ -50,7 +51,7 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 ## Where things are
 
-`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` (velvet hour's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`. `server.js` is the little server behind `npm start`.
+`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` and `winter` (velvet hour's and snow globe's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`. `server.js` is the little server behind `npm start`.
 
 ## Credits and licenses
 
@@ -58,8 +59,8 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 **The piano** is the [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, a Yamaha C5, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), taken from the [sfzinstruments copy](https://github.com/sfzinstruments/SalamanderGrandPiano). It's cut down to 3 of its 16 loudness layers, each note shortened to 7 seconds with a fade and converted to MP3. Details in [`samples/salamander/README.md`](samples/salamander/README.md).
 
-**velvet hour's cello, violas, flute, double bass, rim and shaker** are from [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (Sam Gossner, with Simon Dalzell; sample cutting by Elan Hickler/Soundemote), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Thanks to them; more about the library at <http://vis.versilstudios.net/vsco-community.html>. The notes were retuned, trimmed, evened out and converted to MP3, see [`samples/chamber/README.md`](samples/chamber/README.md).
+**velvet hour's cello, violas, flute, double bass, rim and shaker, and snow globe's sleigh bells, glockenspiel, horn, violins, temple blocks, triangle and bass drum** are from [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (Sam Gossner, with Simon Dalzell; sample cutting by Elan Hickler/Soundemote), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Thanks to them; more about the library at <http://vis.versilstudios.net/vsco-community.html>. The notes were retuned, trimmed, evened out and converted to MP3, see [`samples/chamber/README.md`](samples/chamber/README.md) and [`samples/winter/README.md`](samples/winter/README.md).
 
 **The other sounds** (`toybox`, `glade`, `garage`, `bossa`) aren't recordings. `scripts/render-sounds.py` synthesises them from scratch and they're under the same license as the rest of the project.
 
-**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. The piano samples keep CC BY 3.0, the chamber samples stay CC0, and the font in `fonts/` keeps the SIL Open Font License 1.1 (IBM Plex Mono © IBM Corp.).
+**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. The piano samples keep CC BY 3.0, the chamber and winter samples stay CC0, and the font in `fonts/` keeps the SIL Open Font License 1.1 (IBM Plex Mono © IBM Corp.).

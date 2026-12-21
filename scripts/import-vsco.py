@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""Makes samples/chamber from recordings in VSCO 2: Community Edition (CC0, Versilian Studios).
+"""Makes samples/chamber and samples/winter from recordings in VSCO 2: Community Edition
+(CC0, Versilian Studios).
 
-These are real recordings (a cello section, a viola section, a flute, a plucked double bass,
-a snare's rim and a shaker), used by "velvet hour". The script picks the notes it needs,
+chamber: a cello section, a viola section, a flute, a plucked double bass, a snare's rim and a
+shaker, used by "velvet hour".
+winter: sleigh bells, a glockenspiel, a French horn, a violin section, temple blocks, a triangle
+and an orchestral bass drum, used by "snow globe".
+
+For each set the script picks the notes it needs,
 fine-tunes each one, trims the silence before it so it sounds on time, cuts it to a few seconds
 with a fade, evens out the loudness from note to note, and writes small mono MP3 files.
 
 Get the library (about 400 MB for the folders used here) and run this with its path:
     git clone --depth 1 https://github.com/sgossner/VSCO-2-CE vsco
-    python3 scripts/import-vsco.py vsco
+    python3 scripts/import-vsco.py vsco            (makes samples/chamber)
+    python3 scripts/import-vsco.py vsco winter     (makes samples/winter)
 It needs Python 3 with numpy, and ffmpeg on your PATH.
 
 VSCO names its notes an octave lower than usual (its C3 is middle C, C4 here), so every name is
-moved up an octave below, and the samples.json names are the usual ones.
+moved up an octave below, and the samples.json names are the usual ones. A few horn files are
+named two octaves low; those are given with their real names.
 """
 import json
 import os
@@ -24,7 +31,8 @@ import wave
 import numpy as np
 
 SR = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'samples', 'chamber')
+SAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'samples')
+OUT = os.path.join(SAMPLES, 'chamber')  # changed by main() for another set
 NAMES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
 PC = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11}
 
@@ -52,6 +60,42 @@ HITS = [
     ('shaker', [f"VSCO 1 Percussion/varWood/Camo's Shaker/shake{i}.wav" for i in range(1, 9)], 0.3),
 ]
 
+# ---- winter (snow globe) ----
+# A note can be ('VSCO name', 'real name') where the file's name is off by more than an octave.
+WINTER_PITCHED = [
+    # glockenspiel: sounds two octaves above where it's written, G5 to C8 here
+    ('glock', 'Percussion/Glock', 'glock_medium_{n}.wav',
+     ['G4', 'C5', 'G5', 'C6', 'G6', 'C7'], 2.4, 1.2, (0.0, 0.25)),
+    ('horn', 'Brass/F Horn/sus', 'MOHorn_sus_{n}_v1_1.wav',
+     [('A#1', 'A#2'), ('C1', 'C3'), ('D2', 'D3'), ('D#1', 'D#3'), ('F2', 'F3'), ('G1', 'G3'),
+      ('A2', 'A3'), ('C3', 'C4'), ('D4', 'D5'), ('F4', 'F5')], 6.0, 1.2, (0.4, 2.0)),
+    ('violins', 'Strings/Violin Section/susVib', 'VlnEns_susVib_{n}_v1.wav',
+     ['G2', 'A2', 'B2', 'D3', 'F#3', 'A3', 'C4', 'E4', 'G4', 'B4', 'D5'], 6.0, 1.2, (0.4, 2.0)),
+]
+# the glockenspiel's pitch is checked by its strongest partial (its overtones aren't in tune
+# with each other, which confuses the other method), and up to a higher frequency
+PEAK_PITCH = {'glock'}
+WINTER_TARGET_DB = {'glock': -20, 'horn': -19, 'violins': -19}
+WINTER_QUICK = {'violins'}
+MISC2 = 'Miscellania Raw/Misc 2'
+# (sound name, files, seconds to keep, fade-out seconds)
+WINTER_HITS = [
+    ('sleigh', ['Percussion/Sleighbells_Hit_v1_rr1_Mid.wav', 'Percussion/Sleighbells_Hit_v1_rr2_Mid.wav',
+                f'{MISC2}/sleighbell1_hit_1.wav', f'{MISC2}/sleighbell1_hit_2.wav',
+                f'{MISC2}/sleighbell1_hit_3.wav', f'{MISC2}/sleighbell2_hit_1.wav',
+                f'{MISC2}/sleighbell2_hit_2.wav'], 0.55, 0.3),
+    ('shake', [f'{MISC2}/sleighbell1_shake1.wav'], 2.5, 0.8),
+    ('blocks', ['Percussion/TB_hit_C5_v4_rr1.wav', 'Percussion/TB_hit_G4_v4_rr1.wav',
+                'Percussion/TB_hit_C4_v4_rr1.wav'], 0.35, 0.15),
+    ('triangle', ['Percussion/Triangle3-Hit_v2_rr1_Sum.wav', 'Percussion/Triangle3-Hit_v2_rr2_Sum.wav'], 2.4, 1.0),
+    ('bdrum', ['Percussion/BDrumNewhit_v3_rr1_Sum.wav', 'Percussion/BDrumNewhit_v3_rr2_Sum.wav'], 1.0, 0.4),
+]
+
+SETS = {
+    'chamber': (PITCHED, QUICK, TARGET_DB, [h + (0.06,) for h in HITS]),
+    'winter': (WINTER_PITCHED, WINTER_QUICK, WINTER_TARGET_DB, WINTER_HITS),
+}
+
 
 def load(path):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR),
@@ -68,16 +112,17 @@ def label(midi):
     return f'{NAMES[midi % 12]}{midi // 12 - 1}'
 
 
-def measured_pitch(x, start):
-    """The note's pitch in MIDI numbers (with cents), by the harmonic product spectrum."""
+def measured_pitch(x, start, peak=False):
+    """The note's pitch in MIDI numbers (with cents), by the harmonic product spectrum
+    (or, with peak, by the strongest partial up to 5 kHz)."""
     seg = x[start + int(0.15 * SR): start + int(0.15 * SR) + 65536]
     n = 1 << 18
     spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n))
     f = np.fft.rfftfreq(n, 1 / SR)
-    keep = (f > 30) & (f < 2500)
+    keep = (f > 30) & (f < (5000 if peak else 2500))
     cand = f[keep]
     score = np.log(spec[keep] + 1e-9)
-    for h in (2, 3, 4):
+    for h in () if peak else (2, 3, 4):
         score += np.log(np.interp(cand * h, f, spec) + 1e-9)
     return 69 + 12 * np.log2(cand[np.argmax(score)] / 440)
 
@@ -130,31 +175,36 @@ def write_mp3(x, name, quality=5):
 
 
 def main():
-    if len(sys.argv) != 2:
+    global OUT
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in SETS):
         sys.exit(__doc__)
     root = sys.argv[1]
+    which = sys.argv[2] if len(sys.argv) == 3 else 'chamber'
+    pitched, quick, target_db, hits = SETS[which]
+    OUT = os.path.join(SAMPLES, which)
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.mp3'):
             os.remove(os.path.join(OUT, f))
     sounds = {}
-    for name, folder, pattern, notes, seconds, fade_out, (m0, m1) in PITCHED:
+    for name, folder, pattern, notes, seconds, fade_out, (m0, m1) in pitched:
         sounds[name] = {}
         for vsco in notes:
-            midi = midi_of(vsco)
+            vsco, real = vsco if isinstance(vsco, tuple) else (vsco, None)
+            midi = midi_of(vsco) if real is None else midi_of(real[:-1] + str(int(real[-1]) - 1))
             x = load(os.path.join(root, folder, pattern.format(n=vsco)))
             start = onset(x)
-            off = measured_pitch(x, start) - midi
+            off = measured_pitch(x, start, name in PEAK_PITCH) - midi
             off -= 12 * round(off / 12)  # the measurement can be an octave out on low notes
             if abs(off) > 0.5:
                 sys.exit(f'{name} {vsco}: measured pitch is {off:+.2f} half steps from {label(midi)}')
             if abs(off) > 0.03:
                 x = retune(x, -100 * off)
                 start = onset(x)
-            x, fade_in = quicker(x[start:]) if name in QUICK else (x[start:], 0.002)
+            x, fade_in = quicker(x[start:]) if name in quick else (x[start:], 0.002)
             x = shape(x, seconds, fade_out, fade_in)
             rms = np.sqrt(np.mean(x[int(m0 * SR): int(m1 * SR)] ** 2))
-            x *= 10 ** (TARGET_DB[name] / 20) / rms
+            x *= 10 ** (target_db[name] / 20) / rms
             peak = np.max(np.abs(x))
             if peak > 0.9:
                 x *= 0.9 / peak
@@ -162,11 +212,11 @@ def main():
             write_mp3(x, file)
             sounds[name][label(midi)] = file
             print(f'{name} {label(midi)}: tuned {-100 * off:+.0f} cents, peak {20 * np.log10(np.max(np.abs(x))):.1f} dB')
-    for name, paths, seconds in HITS:
+    for name, paths, seconds, fade in hits:
         sounds[name] = []
         for i, path in enumerate(paths):
             x = load(os.path.join(root, path))
-            x = shape(x[onset(x):], min(seconds, len(x) / SR), 0.06)
+            x = shape(x[onset(x):], min(seconds, len(x) / SR), fade)
             x *= 0.8 / np.max(np.abs(x))
             file = f'{name}-{i + 1}.mp3' if len(paths) > 1 else f'{name}.mp3'
             write_mp3(x, file)

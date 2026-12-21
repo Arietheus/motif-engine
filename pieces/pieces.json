@@ -58,5 +58,15 @@
     "sounds": ["salamander", "glade", "chamber", "bossa"],
     "about": "Late-night bossa nova with nobody singing. Nylon guitar under jazz chords, a cello on the tune, and a soft piano that answers it.",
     "details": ["guitar, cello, piano, double bass, brushes, flute, strings", "84 BPM", "A♭ · B · D♭ · E♭", "6 themes"]
+  },
+  {
+    "id": "snow-globe",
+    "title": "snow globe",
+    "subtitle": "endless",
+    "file": "pieces/snow-globe.js",
+    "key": "C major",
+    "sounds": ["salamander", "glade", "chamber", "bossa", "winter"],
+    "about": "Christmas music, swung. Sleigh bells, a glockenspiel on the tune, and the chord that turns minor just before it goes home.",
+    "details": ["piano, sleigh bells, glockenspiel, violins, horns, double bass", "116 BPM, swung", "B♭ · C · D · E♭ · F", "6 themes"]
   }
 ]

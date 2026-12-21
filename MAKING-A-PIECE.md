@@ -106,6 +106,7 @@ Any piece can use any of these. List the set in `sounds` in `pieces.json`.
 - `garage`: `cowbell`, `sub`, `dirt`, `subdrop`, `dirtdrop`, `reese`, `kick`, `snare`, `clap`, `hat`, `openhat`, `boom`
 - `chamber`: `cello`, `viola`, `flute`, `upright`, `rim`, `shaker` (real recordings)
 - `bossa`: `nylon`, `kick`, `chick`, `brush`
+- `winter`: `glock`, `horn`, `violins`, `sleigh`, `shake`, `blocks`, `triangle`, `bdrum` (real recordings)
 
 Each folder in [`samples`](samples) has a README with the note ranges. `toybox`, `glade`, `garage` and `bossa` are made by [`scripts/render-sounds.py`](scripts/render-sounds.py) if you want to make your own set the same way.
 

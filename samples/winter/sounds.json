@@ -1,0 +1,60 @@
+{
+  "glock": {
+    "G5": "glock-G5.mp3",
+    "C6": "glock-C6.mp3",
+    "G6": "glock-G6.mp3",
+    "C7": "glock-C7.mp3",
+    "G7": "glock-G7.mp3",
+    "C8": "glock-C8.mp3"
+  },
+  "horn": {
+    "As2": "horn-As2.mp3",
+    "C3": "horn-C3.mp3",
+    "D3": "horn-D3.mp3",
+    "Ds3": "horn-Ds3.mp3",
+    "F3": "horn-F3.mp3",
+    "G3": "horn-G3.mp3",
+    "A3": "horn-A3.mp3",
+    "C4": "horn-C4.mp3",
+    "D5": "horn-D5.mp3",
+    "F5": "horn-F5.mp3"
+  },
+  "violins": {
+    "G3": "violins-G3.mp3",
+    "A3": "violins-A3.mp3",
+    "B3": "violins-B3.mp3",
+    "D4": "violins-D4.mp3",
+    "Fs4": "violins-Fs4.mp3",
+    "A4": "violins-A4.mp3",
+    "C5": "violins-C5.mp3",
+    "E5": "violins-E5.mp3",
+    "G5": "violins-G5.mp3",
+    "B5": "violins-B5.mp3",
+    "D6": "violins-D6.mp3"
+  },
+  "sleigh": [
+    "sleigh-1.mp3",
+    "sleigh-2.mp3",
+    "sleigh-3.mp3",
+    "sleigh-4.mp3",
+    "sleigh-5.mp3",
+    "sleigh-6.mp3",
+    "sleigh-7.mp3"
+  ],
+  "shake": [
+    "shake.mp3"
+  ],
+  "blocks": [
+    "blocks-1.mp3",
+    "blocks-2.mp3",
+    "blocks-3.mp3"
+  ],
+  "triangle": [
+    "triangle-1.mp3",
+    "triangle-2.mp3"
+  ],
+  "bdrum": [
+    "bdrum-1.mp3",
+    "bdrum-2.mp3"
+  ]
+}
