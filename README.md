@@ -30,7 +30,8 @@ so it also runs offline on your own computer.
 
 ## Steer it
 
-Under the Play button, **Steer it** changes the music while it plays. Every change starts on the
+The **Steer it** panel on the right (under the Play button on a narrow screen) changes the music
+while it plays. Every change starts on the
 next bar line, so no note gets cut in two (tempo changes straight away).
 
 - **Variety**: how often it changes theme, key, part and accompaniment. *Still* stays on what it's

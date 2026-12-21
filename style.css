@@ -261,22 +261,34 @@ h1 em {
   .toggle-icon { transition: none; }
 }
 
-/* the controls under the play button */
-.controls {
+/* the piece on the left, the Steer it panel on the right */
+.stage {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 22px 24px;
-  margin-top: 40px;
-  padding-top: 22px;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+.stage h1 { font-size: clamp(3.2rem, 8vw, 7.5rem); }
+
+/* the Steer it panel: a framed card, like a page pinned beside the score */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 22px 18px;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--paper) 94%, var(--ink));
+  box-shadow: 6px 6px 0 var(--rule);
 }
 .controls-head {
-  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  margin: 0 -22px;
+  padding: 0 22px 14px;
+  border-bottom: 1px solid var(--rule);
 }
-.controls-head .eyebrow { margin: 0; }
+.controls-head .eyebrow { margin: 0; color: var(--ink); font-weight: 500; }
 .control { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .control[hidden] { display: none; }
 .control .eyebrow { margin: 0; }
@@ -288,7 +300,12 @@ h1 em {
   font-size: 11px;
   letter-spacing: .04em;
 }
-.controls-note { grid-column: 1 / -1; min-height: 0; }
+.controls-note {
+  min-height: 0;
+  margin: 0 -22px;
+  padding: 12px 22px 0;
+  border-top: 1px solid var(--rule);
+}
 .controls select {
   appearance: none;
   -webkit-appearance: none;
@@ -296,7 +313,7 @@ h1 em {
   padding: 8px 40px 8px 12px;
   border: 1px solid var(--ink);
   border-radius: 0;
-  background: transparent;
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--mono);
   font-size: 13px;
@@ -336,8 +353,6 @@ h1 em {
 }
 
 @media (max-width: 900px) {
-  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .controls { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .controls { max-width: 34rem; }
 }

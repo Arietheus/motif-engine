@@ -6,7 +6,7 @@
   <title>motif-engine</title>
   <meta name="description" content="Endless pieces of music that never play the same way twice.">
   <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -15,28 +15,30 @@
   </header>
 
   <main>
-    <section class="piece">
-      <div class="picker">
-        <label class="eyebrow" for="piece-select">Piece</label>
-        <div class="select-wrap">
-          <select id="piece-select"></select>
+    <div class="stage">
+      <section class="piece">
+        <div class="picker">
+          <label class="eyebrow" for="piece-select">Piece</label>
+          <div class="select-wrap">
+            <select id="piece-select"></select>
+          </div>
         </div>
-      </div>
-      <p class="eyebrow" id="piece-number">No. 01</p>
-      <h1 id="piece-title">never home <em>(endless)</em></h1>
-      <p class="about" id="piece-about"></p>
-      <ul class="details" id="piece-details"></ul>
+        <p class="eyebrow" id="piece-number">No. 01</p>
+        <h1 id="piece-title">never home <em>(endless)</em></h1>
+        <p class="about" id="piece-about"></p>
+        <ul class="details" id="piece-details"></ul>
 
-      <div class="transport">
-        <button id="toggle" class="toggle" disabled aria-pressed="false">
-          <span class="toggle-icon" aria-hidden="true"></span>
-          <span class="toggle-label">Loading</span>
-        </button>
-        <button id="reshuffle" class="text-button" disabled hidden>New stream</button>
-        <p class="readout" id="status" role="status">Loading the sounds…</p>
-      </div>
+        <div class="transport">
+          <button id="toggle" class="toggle" disabled aria-pressed="false">
+            <span class="toggle-icon" aria-hidden="true"></span>
+            <span class="toggle-label">Loading</span>
+          </button>
+          <button id="reshuffle" class="text-button" disabled hidden>New stream</button>
+          <p class="readout" id="status" role="status">Loading the sounds…</p>
+        </div>
+      </section>
 
-      <section class="controls" aria-labelledby="controls-title">
+      <aside class="controls" aria-labelledby="controls-title">
         <div class="controls-head">
           <h2 class="eyebrow" id="controls-title">Steer it</h2>
           <button id="reset" class="text-button">Back to auto</button>
@@ -67,8 +69,8 @@
           <p class="control-now" id="tempo-value"></p>
         </div>
         <p class="controls-note">Changes start on the next bar.</p>
-      </section>
-    </section>
+      </aside>
+    </div>
 
     <section class="score-wrap" aria-hidden="true">
       <canvas id="score"></canvas>
