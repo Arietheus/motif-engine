@@ -76,22 +76,26 @@ const dice = (k, salt) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519)
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
 }
-const every = (bars, n, salt) => signal(t => Math.floor(t)).segment(1)
-  .fmap(k => Math.floor(dice(k, salt) * n)).slow(bars)
-const weighted = (weights, bars, salt) => {
+// The page's controls (how much it varies, and holding a theme, key or part) reach the piece
+// through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
+const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// phrase: the fewest bars a choice may last when the page asks for lots of variety
+const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
+  .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
+const weighted = (weights, bars, salt, phrase) => {
   const bag = weights.flatMap((w, i) => Array(w).fill(i))
-  return every(bars, bag.length, salt).fmap(i => bag[i])
+  return every(bars, bag.length, salt, phrase).fmap(i => bag[i])
 }
 const choice = (list, bars, salt) => every(bars, list.length, salt).pick(list.map(x => mini(x)))
 
 const DEG = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }
 const roots = c => mini('<' + c.split(' ').map(x => DEG[x]).join(' ') + '>')
 
-const which = weighted(themes.map(t => t.weight), 4, 0)
+const which = steer.lock('theme', weighted(themes.map(t => t.weight), 4, 0, 4), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const root = which.pick(themes.map(t => roots(t.chords)))
-const key = every(16, KEYS.length, 3.71).fmap(i => KEYS[i])
-const energy = weighted(Object.values(ENERGY_WEIGHTS), 8, 9.13)
+const key = steer.lock('key', every(16, KEYS.length, 3.71).fmap(i => KEYS[i]))
+const energy = steer.lock('part', weighted(Object.values(ENERGY_WEIGHTS), 8, 9.13), Object.keys(ENERGY_WEIGHTS))
 
 // every sound goes through here: into the key, a little loose, a small room
 const dress = (x, sound) => x.add(note(key)).s(sound)

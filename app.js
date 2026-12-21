@@ -75,6 +75,7 @@ function renderPicker() {
 async function selectPiece(piece, fromClick = false) {
   current = piece;
   showPiece(piece);
+  offerFor(piece);
   if (fromClick) {
     history.replaceState(null, '', `#${piece.id}`);
     if (playing) await play(); // switch straight over
@@ -141,6 +142,10 @@ async function play() {
     if (!res.ok) throw new Error(`couldn't read ${current.file} (${res.status})`);
     const code = await res.text();
     lastError = null;
+    offer = { ...readOffer(code, piece) };
+    fillMenus();
+    barControls.clear();
+    lastBar = null;
     await strudel.evaluate(code);
     if (lastError) throw lastError;
     playing = true;
@@ -157,6 +162,7 @@ function stop(say = true) {
   if (ready) strudel.hush();
   playing = false;
   updateTransport();
+  showNow();
   if (say) setStatus('Stopped');
 }
 
@@ -179,6 +185,233 @@ function updateTransport() {
 toggleButton.addEventListener('click', () => (playing ? stop() : play()));
 reshuffleButton.addEventListener('click', () => play()); // a new random stream of the same piece
 
+// ---------- the controls ----------
+// The pieces ask the page, bar by bar, how much to change and whether a theme, a key or a part
+// is held (see "the page's controls" in each piece). A bar's answer is fixed the first time the
+// music asks for that bar, so a change starts on the next bar line and never cuts a note in two.
+// Tempo is the exception: it changes straight away, which doesn't cut notes either.
+
+const VARIETY = [
+  { name: 'Still', about: 'stays on what it’s playing' }, // no stretch: it freezes instead
+  { name: 'Steady', about: 'changes rarely', stretch: 4 },
+  { name: 'Gentle', about: 'changes now and then', stretch: 2 },
+  { name: 'Normal', about: 'as it was written', stretch: 1 },
+  { name: 'Wild', about: 'changes all the time', stretch: 0.5 },
+];
+const NORMAL = 3;
+
+// what the controls are set to now (null = the piece decides)
+const wanted = { variety: NORMAL, theme: null, key: null, part: null, tempo: 1 };
+// what the piece can offer: theme names, part names, its own keys and its home key
+let offer = { themes: [], parts: [], keys: [], home: 7, mode: 'major' };
+// what's playing now, for the small lines under the menus
+const nowPlaying = { theme: null, key: null, part: null };
+
+let barControls = new Map(); // bar number -> the controls as they were when that bar started
+let lastBar = null;
+
+function controlsAt(k) {
+  const known = barControls.get(k);
+  if (known) return known;
+  if (lastBar != null) {
+    // an echo looking back into the bar before gets what's in force now
+    if (k < lastBar && k >= lastBar - 2) return barControls.get(lastBar);
+    // a jump far away means a new stream started: begin again
+    if (k < lastBar || k > lastBar + 64) { barControls.clear(); lastBar = null; }
+  }
+  const before = lastBar != null ? barControls.get(lastBar) : null;
+  const now = { variety: wanted.variety, theme: wanted.theme, key: wanted.key, part: wanted.part };
+  if (now.variety === 0) {
+    // Still: keep using the choices of the last bar before it was turned on
+    now.freeze = before?.freeze ?? { at: k, level: before ? before.variety : NORMAL };
+  }
+  barControls.set(k, now);
+  lastBar = k;
+  if (barControls.size > 96) barControls.delete(barControls.keys().next().value);
+  return now;
+}
+
+// Which block of bars bar k is in, for a choice that normally changes every `bars` bars.
+// phrase: the shortest block that makes sense (a theme shouldn't stop halfway).
+function blockOf(k, every, phrase = 1) {
+  const c = controlsAt(k);
+  const level = c.freeze ? c.freeze.level : c.variety;
+  const bar = c.freeze ? c.freeze.at - 1 : k;
+  return Math.floor(bar / Math.max(1, phrase, every * VARIETY[level].stretch));
+}
+
+// Holds a choice the piece would make (auto) on what the control asks for, bar by bar.
+// names: the piece's names for its choices (themes, parts), so the control can use names.
+function lock(name, auto, names) {
+  if (names) learnNames(name, names);
+  return strudel.signal((t) => Math.floor(t)).segment(1).fmap((k) => (value) => {
+    const want = controlsAt(k)[name];
+    if (want != null) {
+      const i = names ? names.indexOf(want) : want;
+      if (i !== -1) value = i;
+    }
+    showNow(name, names ? names[value] : value);
+    return value;
+  }).appLeft(auto);
+}
+
+// the pieces find these as motifEngine (on strudel.cc there's none, and the pieces play by themselves)
+window.motifEngine = { block: blockOf, lock };
+
+// ---- the panel ----
+
+const varietyInput = $('variety');
+const tempoInput = $('tempo');
+const menus = { theme: $('theme-select'), key: $('key-select'), part: $('part-select') };
+
+const SHARPS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const PITCH = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+// "G minor" -> { home: 7, mode: 'minor' }
+function readKey(text = 'C major') {
+  const m = /^([A-G])([#♯b♭]?)\s+(\w+)/.exec(text.trim()) || [];
+  const shift = m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0;
+  return { home: ((PITCH[m[1]] ?? 0) + shift + 12) % 12, mode: m[3] || 'major' };
+}
+// the name of the key `by` half steps from the piece's home key, like "B♭ major"
+function nameOfKey(by) {
+  const pc = (((offer.home + by) % 12) + 12) % 12;
+  return `${(offer.mode === 'major' ? FLATS : SHARPS)[pc]} ${offer.mode}`;
+}
+
+// Reads the theme names, part names and keys out of a piece's file, so the menus are ready
+// before it plays. (When it plays, the piece tells the page its names itself.)
+function readOffer(code, piece) {
+  const themes = code.match(/const themes = \[([\s\S]*?)\n\]/);
+  const parts = code.match(/const (?:ENERGY|PART)_WEIGHTS = \{([^}]*)\}/);
+  const keys = code.match(/const KEYS = \[([^\]]*)\]/);
+  return {
+    ...readKey(piece.key),
+    themes: themes ? [...themes[1].matchAll(/name:\s*'([^']*)'/g)].map((m) => m[1]) : [],
+    parts: parts ? [...parts[1].matchAll(/([A-Za-z_]\w*)\s*:/g)].map((m) => m[1]) : [],
+    keys: keys ? keys[1].split(',').map(Number).filter(Number.isFinite) : [],
+  };
+}
+
+function option(value, text) {
+  return Object.assign(document.createElement('option'), { value, textContent: text });
+}
+
+function fillMenus() {
+  menus.theme.replaceChildren(option('', 'Auto'), ...offer.themes.map((t) => option(t, t)));
+  menus.part.replaceChildren(option('', 'Auto'), ...offer.parts.map((p) => option(p, p)));
+  // every key, the piece's own ones first
+  const all = Array.from({ length: 12 }, (_, i) => i - 6); // half steps from home, -6 to +5
+  const own = all.filter((by) => offer.keys.includes(by));
+  const other = all.filter((by) => !offer.keys.includes(by));
+  const byPitch = (a, b) => ((offer.home + a + 12) % 12) - ((offer.home + b + 12) % 12);
+  const group = (label, list) => {
+    const g = document.createElement('optgroup');
+    g.label = label;
+    g.append(...list.sort(byPitch).map((by) => option(String(by), nameOfKey(by))));
+    return g;
+  };
+  menus.key.replaceChildren(option('', 'Auto'), group('Its own keys', own), group('Other keys', other));
+  for (const name of Object.keys(menus)) {
+    menus[name].value = wanted[name] == null ? '' : String(wanted[name]);
+    menus[name].closest('.control').hidden = name !== 'key' && menus[name].options.length < 2;
+  }
+  showNow();
+}
+
+function learnNames(name, names) {
+  const list = name === 'theme' ? 'themes' : 'parts';
+  if (String(offer[list]) === String(names)) return;
+  offer = { ...offer, [list]: names.slice() };
+  fillMenus();
+}
+
+let nowQueued = false;
+function showNow(name, value) {
+  if (name) {
+    if (nowPlaying[name] === value) return;
+    nowPlaying[name] = value;
+  }
+  if (nowQueued) return;
+  nowQueued = true;
+  requestAnimationFrame(() => {
+    nowQueued = false;
+    for (const [what, menu] of Object.entries(menus)) {
+      const line = menu.closest('.control').querySelector('.control-now');
+      const value = nowPlaying[what];
+      line.textContent = !playing || value == null ? ''
+        : `playing ${what === 'key' ? nameOfKey(value) : value}`;
+    }
+  });
+}
+
+function showVariety() {
+  const v = VARIETY[wanted.variety];
+  $('variety-value').textContent = `${v.name} · ${v.about}`;
+  varietyInput.setAttribute('aria-valuetext', `${v.name}, ${v.about}`);
+}
+function showTempo() {
+  const pct = Math.round(wanted.tempo * 100);
+  $('tempo-value').textContent = pct === 100 ? '100% · as written' : `${pct}%`;
+}
+
+varietyInput.addEventListener('input', () => {
+  wanted.variety = Number(varietyInput.value);
+  showVariety();
+});
+for (const [name, menu] of Object.entries(menus)) {
+  menu.addEventListener('change', () => {
+    wanted[name] = menu.value === '' ? null : name === 'key' ? Number(menu.value) : menu.value;
+  });
+}
+
+// tempo: the pieces set their own speed when they start; the page scales it
+let setSpeed = null; // Strudel's own way to set the speed (cycles a second)
+let writtenSpeed = null; // the speed the piece asked for
+tempoInput.addEventListener('input', () => {
+  wanted.tempo = Number(tempoInput.value) / 100;
+  showTempo();
+  if (setSpeed && writtenSpeed) setSpeed(writtenSpeed * wanted.tempo);
+});
+
+function hookTempo(scheduler) {
+  setSpeed = scheduler.setCps.bind(scheduler);
+  scheduler.setCps = (cps = 0.5) => {
+    writtenSpeed = cps;
+    setSpeed(cps * wanted.tempo);
+  };
+}
+
+$('reset').addEventListener('click', () => {
+  Object.assign(wanted, { variety: NORMAL, theme: null, key: null, part: null, tempo: 1 });
+  varietyInput.value = String(NORMAL);
+  tempoInput.value = '100';
+  for (const menu of Object.values(menus)) menu.value = '';
+  showVariety();
+  showTempo();
+  if (setSpeed && writtenSpeed) setSpeed(writtenSpeed);
+});
+
+// a new piece starts with its theme, key and part on Auto; variety and tempo carry over
+async function offerFor(piece) {
+  wanted.theme = wanted.key = wanted.part = null;
+  nowPlaying.theme = nowPlaying.key = nowPlaying.part = null;
+  offer = { ...readKey(piece.key), themes: [], parts: [], keys: [] };
+  fillMenus();
+  try {
+    const res = await fetch(piece.file, { cache: 'no-store' });
+    if (res.ok && piece === current) {
+      offer = readOffer(await res.text(), piece);
+      fillMenus();
+    }
+  } catch (err) {
+    console.warn(err);
+  }
+}
+showVariety();
+showTempo();
+
 // ---------- the moving score ----------
 // Notes appear at the red line on the right as they sound and drift left, like a piano roll
 // laid over a staff. Bar lines move with them, and drum hits tick along the bottom.
@@ -188,7 +421,7 @@ const g = canvas.getContext('2d');
 const SPAN = 12; // seconds shown across the width
 let notes = []; // { time, midi, level, length }
 let hits = []; // drum hits: { time, level, low }
-let bars = new Map(); // bar line times, keyed by ms so each bar is drawn once
+let barLines = new Map(); // bar line times, keyed by ms so each bar is drawn once
 let low = 48; // the pitch range shown, which follows the music smoothly
 let high = 96;
 
@@ -205,7 +438,7 @@ function remember(hap, time, cps) {
   const v = hap.value || {};
   const level = Math.min(1, (v.gain ?? 1) * (v.velocity ?? 1) * 1.6);
   const begin = hap.whole?.begin?.valueOf?.() ?? null;
-  if (begin != null && Math.abs(begin - Math.round(begin)) < 1e-6) bars.set(Math.round(time * 1000), time);
+  if (begin != null && Math.abs(begin - Math.round(begin)) < 1e-6) barLines.set(Math.round(time * 1000), time);
   const midi = noteNumber(v);
   if (midi == null) {
     if (v.s) hits.push({ time, level, low: /kick|bd/.test(v.s) });
@@ -266,7 +499,7 @@ function draw() {
     const xOf = (t) => nowX - (now - t) * pxPerSec;
     notes = notes.filter((n) => now - n.time < SPAN + 4);
     hits = hits.filter((d) => now - d.time < SPAN + 1);
-    for (const [key, t] of bars) if (now - t > SPAN + 1) bars.delete(key);
+    for (const [key, t] of barLines) if (now - t > SPAN + 1) barLines.delete(key);
 
     // let the pitch range follow the notes on screen, slowly
     const heard = notes.filter((n) => n.time <= now);
@@ -284,7 +517,7 @@ function draw() {
 
     // bar lines
     g.lineWidth = 1;
-    for (const t of bars.values()) {
+    for (const t of barLines.values()) {
       if (t > now) continue;
       const x = Math.round(xOf(t)) + 0.5;
       g.globalAlpha = fadeIn(x);
@@ -357,7 +590,7 @@ async function main() {
   }
   requestAnimationFrame(draw);
   try {
-    await initStrudel({
+    const repl = await initStrudel({
       // Give Strudel its own audio context. Without this, @strudel/web 1.4.0 closes the
       // context it just made and nothing plays.
       audioContext: new AudioContext(),
@@ -371,6 +604,7 @@ async function main() {
         console.error(err);
       },
     });
+    hookTempo(repl.scheduler);
     ready = true;
     toggleLabel.textContent = 'Play';
     if (await loadSoundsFor(current)) setStatus('Ready');

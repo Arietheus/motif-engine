@@ -28,6 +28,24 @@ It has four pieces so far, picked from the **Piece** dropdown at the top of the 
 All the sounds are bundled in this repo (a real grand piano, and synthesised sounds for the other pieces),
 so it also runs offline on your own computer.
 
+## Steer it
+
+Under the Play button, **Steer it** changes the music while it plays. Every change starts on the
+next bar line, so no note gets cut in two (tempo changes straight away).
+
+- **Variety**: how often it changes theme, key, part and accompaniment. *Still* stays on what it's
+  playing now (one theme, one key, one part, over and over), *Steady* changes four times less often,
+  *Gentle* half as often, *Normal* is the piece as written, and *Wild* changes keys, parts and
+  accompaniment twice as often (a theme still always plays to the end of its phrase).
+- **Theme**: hold one of the piece's themes (its chorus), or leave it on *Auto*.
+- **Key**: hold any of the 12 keys. The piece's own keys are listed first.
+- **Part**: hold one kind of part, like never home's *hush*, *warm* or *full*, or black ice's *drop*.
+- **Tempo**: from 70% to 130% of the piece's own speed.
+- **Back to auto** puts everything back the way the piece was written.
+
+Under each menu a small line shows what's playing right now. A new piece starts with theme, key and
+part on *Auto*; variety and tempo stay as you set them.
+
 ## Run it on your own computer (Windows)
 
 You only need this to play it offline or to try your own changes before you publish them.
@@ -77,6 +95,7 @@ If something in it breaks, the page shows the error under the buttons.
      "subtitle": "endless",
      "file": "pieces/undertow.js",
      "sounds": ["salamander"],
+     "key": "D minor",
      "about": "One sentence about how it feels.",
      "details": ["solo piano", "D minor"]
    }
@@ -85,6 +104,10 @@ If something in it breaks, the page shows the error under the buttons.
    `sounds` lists the sound sets in [`samples`](samples) that the piece uses, so the page only
    loads what it needs: `salamander` (the piano), `toybox` (skip rope's sounds), `glade`
    (will-o’-the-wisp's sounds) and `garage` (black ice's sounds).
+   `key` is the key the piece is written in, so the **Key** menu can name the keys.
+   If you copied an existing piece, the **Steer it** controls work with it straight away: they use
+   its `themes` list, its `KEYS`, its `ENERGY_WEIGHTS` or `PART_WEIGHTS`, and the `steer` lines in
+   its machinery.
 3. Reload the page. The new piece shows up in the **Piece** dropdown at the top of the page.
 
 The piano sounds are `piano_soft`, `piano` and `piano_loud`. The toybox sounds are `keys`, `lead`,
@@ -135,7 +158,7 @@ parts and the roots its 808 sits on; see the top of [`pieces/black-ice.js`](piec
 | `pieces/skip-rope.js` | skip rope (endless), in Strudel code |
 | `pieces/will-o-the-wisp.js` | will-o’-the-wisp (endless), in Strudel code |
 | `pieces/black-ice.js` | black ice (endless), in Strudel code |
-| `index.html`, `style.css`, `app.js` | The page: offers the pieces in a dropdown, loads Strudel and each piece's sounds, plays and draws the notes |
+| `index.html`, `style.css`, `app.js` | The page: offers the pieces in a dropdown, loads Strudel and each piece's sounds, plays, draws the notes and runs the Steer it controls |
 | `fonts/` | The typefaces Fraunces and IBM Plex Mono, with their licenses |
 | `vendor/strudel/` | Strudel's browser bundle (`@strudel/web` 1.4.0), unchanged, with its license |
 | `server.js` | A tiny web server for this folder, started by `npm start` |

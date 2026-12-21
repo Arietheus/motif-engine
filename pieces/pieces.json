@@ -4,6 +4,7 @@
     "title": "never home",
     "subtitle": "endless",
     "file": "pieces/never-home.js",
+    "key": "G major",
     "sounds": ["salamander"],
     "about": "A climb to the home note that slips a half step off it, over and over, in a new order every time.",
     "details": ["solo piano", "E♭ · G · B", "6 themes"]
@@ -13,6 +14,7 @@
     "title": "skip rope",
     "subtitle": "endless",
     "file": "pieces/skip-rope.js",
+    "key": "C major",
     "sounds": ["toybox"],
     "about": "Short, bouncing chords and a tune that skips between octaves, in a new order every time.",
     "details": ["keys, lead, whistle, bells, drums", "148 BPM", "A · B♭ · C · D", "7 themes"]
@@ -22,6 +24,7 @@
     "title": "will-o’-the-wisp",
     "subtitle": "endless",
     "file": "pieces/will-o-the-wisp.js",
+    "key": "G minor",
     "sounds": ["glade"],
     "about": "A fairytale in a minor key that keeps turning to major light, led on by harp, celesta and a wordless choir, in a new order every time.",
     "details": ["guitar, harp, choir, celesta, low strings", "96 BPM in 3", "E · G · A · B minor", "6 themes"]
@@ -31,6 +34,7 @@
     "title": "black ice",
     "subtitle": "endless",
     "file": "pieces/black-ice.js",
+    "key": "D phrygian",
     "sounds": ["garage"],
     "about": "Drift phonk: a crushed cowbell riff in a dark minor key over a distorted 808 and a pounding kick, in a new order every time.",
     "details": ["cowbell, 808, drone, drums", "130 BPM", "C · D · E♭ phrygian", "6 riffs"]

@@ -47,6 +47,11 @@ const PIANO = { hush: 'piano_soft', warm: 'piano', full: 'piano_loud' }
 // They are a major third apart, so every key change is the same kind of lift or drop.
 const KEYS = [-4, 0, 4]
 
+// ---------- LOUDNESS ----------
+// Every 8 bars it picks one of these, by weight: hush (soft and dark), warm, full (loud,
+// with the tune doubled an octave down and the bass in octaves).
+const ENERGY_WEIGHTS = { hush: 2, warm: 3, full: 2 }
+
 // ---------- ROLLING PIANO SHAPES ----------
 // Numbers are steps up the scale from the chord's root (0 root, 2 third, 4 fifth, 6 seventh,
 // 7 root an octave up, 9 third up, 11 fifth up...). One shape is picked every 4 bars.
@@ -65,19 +70,26 @@ const dice = (k, salt) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519)
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
 }
-const every = (bars, n, salt) => signal(t => Math.floor(t)).segment(1)
-  .fmap(k => Math.floor(dice(k, salt) * n)).slow(bars)
+// The page's controls (how much it varies, and holding a theme, key or part) reach the piece
+// through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
+const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// phrase: the fewest bars a choice may last when the page asks for lots of variety
+const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
+  .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
+const weighted = (weights, bars, salt, phrase) => {
+  const bag = weights.flatMap((w, i) => Array(w).fill(i))
+  return every(bars, bag.length, salt, phrase).fmap(i => bag[i])
+}
 
 const DEG = { G: 0, A: 1, B: 2, C: 3, D: 4, E: 5, 'F#': 6 }
 const sing = t => note(mini(t.replaceAll('M', M)))
 const roots = c => mini('<' + c.split(' ').map(x => DEG[x]).join(' ') + '>')
 
-const bag = themes.flatMap((t, i) => Array(t.weight).fill(i))
-const which = every(4, bag.length, 0).fmap(i => bag[i])
+const which = steer.lock('theme', weighted(themes.map(t => t.weight), 4, 0, 4), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => sing(t.tune)))
 const root = which.pick(themes.map(t => roots(t.chords)))
-const key = every(8, KEYS.length, 3.71).fmap(i => KEYS[i])
-const energy = every(8, 7, 9.13).fmap(i => [0, 0, 1, 1, 1, 2, 2][i]) // 0 hush, 1 warm, 2 full
+const key = steer.lock('key', every(8, KEYS.length, 3.71).fmap(i => KEYS[i]))
+const energy = steer.lock('part', weighted(Object.values(ENERGY_WEIGHTS), 8, 9.13), Object.keys(ENERGY_WEIGHTS))
 
 const piano = (x, sound) => x.add(note(key)).add(note(-.48)).s(sound)
   .velocity(rand.range(.75, 1)).release(.5).room(.6).roomsize(6)
