@@ -1,7 +1,7 @@
 {
   "name": "motif-engine",
   "version": "1.0.0",
-  "description": "A music engine that takes a motif and a mood and keeps playing forever. Pieces: never home (endless), skip rope (endless).",
+  "description": "Six pieces of music that never play the same way twice, and you can steer them while they play. Runs on Strudel in the browser.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
