@@ -1,84 +1,113 @@
-// "sonatina (endless)" - a little classical piano sonata that never ends
-// One clear tune in the right hand over light chords in the left, plain major and minor chords,
-// and every 8 bars a question that stops on the V chord and an answer that comes home to I.
-// Every 16 bars it picks a theme (so you usually hear it twice, like the repeats in a sonata),
-// every 8 bars how it's played (dolce, alberti or brillante), and every 16 bars a key.
-setcpm(112 / 4) // 112 beats a minute, 4 beats a bar
+// "sonatina (endless)" - a classical piano sonata in the style of Mozart that never ends
+// A singing right hand full of runs, turns and trills over a busy left hand, with chromatic
+// chords (borrowed dominants, diminished sevenths, the augmented sixth), a stormy theme in
+// C minor, a theme where the hands answer each other, and a development that sequences
+// through keys. Every 16 bars it picks a theme (so you usually hear it twice, like the repeats
+// in a sonata) and a key, and every 8 bars how it's played (dolce, alberti or brillante).
+setcpm(120 / 4) // 120 beats a minute, 4 beats a bar
 
 // SEED decides where the endless stream starts. Random = a new stream every time you press play.
 // Put a number here (like 42) to hear the same stream again, e.g. while you edit a theme.
 const SEED = Math.floor(Math.random() * 1000)
 
 // ---------- THE THEMES ----------
-// Each theme is an 8-bar period, written in C major:  < bar1 bar2 ... bar8 >
-//   tune:   the right hand, 8 steps a bar (eighth notes). ~ is a rest, @2 holds a note for two
-//           steps, [a | b] picks a or b at random, which is how the cadences sometimes get a
-//           trill ([e5 d5 e5 d5 ...]) or a turn. Each bar's steps should add up to 8.
-//   chords: one chord per bar, or [two chords] for a bar that changes halfway.
-//           Bar 4 always ends on V (the question), bars 7 and 8 are always I64 V7 to I (the answer).
+// Each theme is 8 bars, written in C (major or minor):  < bar1 bar2 ... bar8 >
+//   tune:   the right hand, 16 steps a bar (sixteenth notes). ~ is a rest, @4 holds a note for
+//           four steps (a quarter note), [c5,e5] plays two notes at once, [a | b] picks a or b
+//           at random (that's how the cadences sometimes get a trill). Each bar adds up to 16.
+//   chords: the harmony, one chord per bar or [two] or [four] in a bar (see CHORDS below).
+//   left:   (optional) the left hand written out note by note, for a theme where the hands
+//           answer each other. Without it the left hand plays a pattern on the chords.
 //   weight: how often it gets picked compared with the others (bigger = more often).
 const themes = [
-  { name: 'allegro',   weight: 4, chords: 'I V65 I [ii6 V] I V65 [I64 V7] I',
-    tune: '<[c5@4 e5 d5 c5 e5] [d5@4 f5 e5 d5 f5] [e5@2 g5@2 c6@2 g5@2]' +
-          ' [a5 g5 f5 e5 d5@4 | a5 g5 f5 e5 [e5 d5 c#5 d5]@2 d5@2]' +
-          ' [c5@4 e5 d5 c5 e5 | c6@4 g5 e5 c5 e5] [d5@4 f5 e5 d5 f5 | b5@4 g5 f5 d5 f5]' +
-          ' [e5@2 g5@2 d5@4 | g5@2 e5@2 [e5 d5 e5 d5 e5 d5 c5 d5]@4] [c5@6 ~@2]>' },
-  { name: 'aria',      weight: 3, chords: 'I IV [I V7] [I V] IVr I6 [ii6 V7] I',
-    tune: '<[e5@3 f5 g5@2 e5@2] [a5@3 g5 f5@2 a5@2] [g5@2 e5@2 f5@2 d5@2]' +
-          ' [c5@2 e5@2 d5@4 | c5@2 e5@2 [e5 d5 c#5 d5]@2 d5@2]' +
-          ' [a5@4 c6 a5 f5 a5] [g5@4 e5 g5 c6 g5]' +
-          ' [f5@2 a5 f5 e5@2 d5@2 | f5@2 a5 f5 [e5 d5 e5 d5 e5 d5 c5 d5]@4] [c5@2 g4@2 c5@2 ~@2]>' },
-  { name: 'fanfare',   weight: 3, chords: 'I [I IV] [V7 I] [ii6 V] [I I6] [IV II] [I64 V7] I',
-    tune: '<[g4 c5 e5 g5 c6@2 g5@2] [e5@2 c5@2 f5@2 a5@2] [g5 f5 d5 b4 c5@2 e5@2]' +
-          ' [f5 e5 d5 c5 b4@4 | f5 e5 d5 c5 [c5 b4 a4 b4]@2 b4@2]' +
-          ' [c6@2 g5@2 e5 g5 c6@2] [a5@2 f5@2 f#5@2 a5@2]' +
-          ' [g5@2 e5@2 d5@4 | g5 e5 c5 e5 [e5 d5 e5 d5]@2 [c5 d5]@2] [c5 e5 g5 e5 c5@2 ~@2]>' },
-  { name: 'shadow',    weight: 2, chords: 'vi III vi [ii6 V] I V65 [I64 V7] I',
-    tune: '<[c5@2 e5@2 a5@3 g#5] [b5@2 g#5@2 e5@2 d5@2] [c5@2 e5@2 a5@2 c6@2] [d6 c6 b5 a5 g5@4]' +
-          ' [e5@3 f5 g5@2 c6@2] [b5@3 a5 g5@2 f5@2]' +
-          ' [e5@2 c5@2 [e5 d5 e5 d5 e5 d5 c5 d5]@4 | e5@2 g5@2 d5@4] [c5@6 ~@2]>' },
-  { name: 'scales',    weight: 3, chords: 'I [V65 I] [IV V43] [I6 V] [vi ii] [II V] [I64 V7] I',
-    tune: '<[c5 d5 e5 f5 g5@2 e5@2] [f5 d5 b4 d5 c5@2 e5@2] [a5 g5 f5 a5 g5 f5 d5 b4]' +
-          ' [c5 e5 g5 c6 b5@4] [c6 b5 a5 e5 f5 e5 d5 a5] [f#5 a5 c6 a5 g5@2 b5@2]' +
-          ' [c6@2 g5@2 [e5 d5 e5 d5 e5 d5 c5 d5]@4 | c6@2 e5@2 d5@4] [c5@2 e5 g5 c6@2 ~@2]>' },
-  { name: 'pastorale', weight: 2, chords: 'I V65 vi [IV V] I [II V] [I64 V7] I',
-    tune: '<[g5@6 a5 g5] [f5@4 d5@4] [e5@4 c6@2 a5@2] [a5@2 f5@2 d5@4 | c6@2 a5@2 g5@4]' +
-          ' [g5@6 c6 b5] [a5@2 f#5@2 g5@4]' +
-          ' [e5@2 c6@2 [e5 d5 e5 d5 e5 d5 c5 d5]@4 | g5@2 e5@2 d5@4] [c5@6 ~@2]>' },
+  { name: 'allegro', weight: 4,
+    chords: 'C [G65 C] [Fc C] [Dm6 D7 G@2] C [F F#o7] [C64 G7] C',
+    tune: '<[c5@6 e5@2 g5@4 c6@2 b5 c6] [d6@4 b5 a5 g5 f5 e5@4 c5@2 e5@2]' +
+          ' [a5@4 c6 a5 g5 f5 e5@2 g5@2 c6@2 e5@2] [f5 e5 d5 e5 f#5 g5 a5 f#5 g5@4 ~@4]' +
+          ' [c5@6 e5@2 g5@4 c6@2 b5 c6 | e5@6 g5@2 c6@4 e6@2 d6 c6]' +
+          ' [a5@4 g5 f5 e5 d5 c6@2 a5@2 f#5@2 a5@2]' +
+          ' [g5 e5 c5 e5 g5 c6 e6 c6 d6 c6 b5 a5 g5 f5 e5 d5 | g5@4 e5@2 c5@2 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5]' +
+          ' [c6@2 g5 e5 c5@2 g4@2 c5@2 ~@6]>' },
+  { name: 'cantabile', weight: 3,
+    chords: 'C G7 [Am Dm6] [C64 G] C [F Ger] [C64 G7] C',
+    tune: '<[g5@6 a5 g5 f#5 g5 a5 g5 e6@4] [d6@6 c6 b5 c6@2 b5 a5 g5@4]' +
+          ' [c6@4 e6 c6 b5 a5 f5@4 d6@4] [c6@2 b5 a5 g5 e5 g5 c6 b5@8]' +
+          ' [g5@6 a5 g5 f#5 g5 a5 g5 c6@4] [a5@4 c6 a5 f5 a5 ab5@4 f#5@4]' +
+          ' [g5@4 e6@2 c6 a5 g5 a5 g5 f#5 g5@2 f5 d5 | g5@4 e6@2 c6 a5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5]' +
+          ' [c5@2 e5 g5 c6@2 e5@2 c5@2 ~@6]>' },
+  { name: 'minore', weight: 2,
+    chords: 'Cm [Bo7 Cm] [Fm Ab] [Db G] Cm [Fm6 F#o7] [Cm64 G7] Cm',
+    tune: '<[c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6] [b5@4 ab5 g5 f5 ab5 g5@4 eb5@2 c5@2]' +
+          ' [ab5@4 c6 ab5 g5 f5 eb5@4 ab5 c6 eb6 c6] [db6@4 ab5 f5 db5 f5 b4@4 d5 f5 g5@2]' +
+          ' [c5@2 eb5@2 g5@2 c6@2 eb6@6 d6 c6 | c6@4 g5@2 eb5@2 c5@4 ~@2 g4 c5]' +
+          ' [ab5@4 f5 ab5 c6 ab5 eb6@2 c6@2 a5@2 f#5@2]' +
+          ' [g5@2 eb6@2 c6@2 g5@2 eb5 d5 eb5 d5 eb5 d5 c5 d5] [c5@2 g4@2 eb4@2 c4@2 ~@8]>' },
+  { name: 'dialogue', weight: 3,
+    chords: 'C G7 [C C6] [Dm6 G] C [F D7] [C64 G7] C',
+    tune: '<[e5 f5 g5 e5 c6@4 ~@8] [f5 g5 a5 f5 d6@4 ~@8]' +
+          ' [g5 f5 e5 d5 c5@2 e5@2 g5 f5 e5 d5 c5@2 e5@2] [d5 e5 f5 a5 d6@4 b5@4 ~@4]' +
+          ' [c6 b5 c6 g5 e5@4 ~@8] [a5 g5 f5 a5 c6@4 ~@4 c6 a5 f#5 a5]' +
+          ' [g5@4 e6@2 c6 g5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c5@2 e5 g5 c6@2 ~@10]>',
+    left: '<[c3@2 [e3,g3]@2 ~@4 e3 f3 g3 e3 c4@4] [g2@2 [b2,f3]@2 ~@4 d3 e3 f3 d3 b3@4]' +
+          ' [c3@2 [e3,g3]@2 c3@2 [e3,g3]@2 e3@2 [g3,c4]@2 e3@2 [g3,c4]@2]' +
+          ' [f2@2 [a2,d3]@2 f2@2 [a2,d3]@2 g2@4 ~@2 d3 b2]' +
+          ' [c3@2 [e3,g3]@2 ~@4 c4 b3 c4 g3 e3@4] [f2@2 [a2,c3]@2 a2 g2 f2 a2 f#2@2 [a2,c3,d3]@2 ~@4]' +
+          ' [g2@2 [c3,e3]@2 g2@2 [c3,e3]@2 g2@2 [b2,f3]@2 g2@2 [b2,f3]@2] [[c3,e3,g3]@4 [g2,g3]@4 c3@4 ~@4]>' },
+  { name: 'sviluppo', weight: 2,
+    chords: '[E7 Am] [A7 Dm] [D7 G] [G7 C] [C7 F] [Bo7 Cm] [Fm Ger] G',
+    tune: '<[g#5 b5 d6 b5 g#5 b5 d6 b5 c6 a5 e5 a5 c6 a5 e5 a5]' +
+          ' [g5 e5 c#5 e5 g5 e5 c#5 e5 f5 d5 a4 d5 f5 a5 d6 a5]' +
+          ' [f#5 a5 c6 a5 f#5 a5 c6 a5 b5 g5 d5 g5 b5 g5 d5 g5]' +
+          ' [f5 d5 b4 d5 f5 d5 b4 d5 e5 c5 g4 c5 e5 g5 c6 g5]' +
+          ' [bb5 g5 e5 g5 bb5 g5 e5 g5 a5 f5 c5 f5 a5 c6 f6 c6]' +
+          ' [ab5 f5 d5 f5 ab5 f5 d5 b4 c5 eb5 g5 c6 eb6 c6 g5 eb5]' +
+          ' [ab5 f5 c5 f5 ab5 f5 c5 f5 ab5 c6 eb6 c6 f#5 ab5 c6 ab5]' +
+          ' [g5 a5 b5 c6 d6 c6 b5 a5 g5 f5 d5 b4 g4@4]>' },
+  { name: 'rondo', weight: 3,
+    chords: 'C G7 [C Am] [D7 G] C [F Fm] [C64 G7] C',
+    tune: '<[e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4] [f5 e5 f5@2 g5@2 f5@2 d6 c#6 d6@2 b5@4]' +
+          ' [e6 d6 c6 b5 c6@2 g5@2 a5 g#5 a5 b5 c6@2 e5@2] [f#5 g5 a5 c6 a5@2 f#5@2 g5@4 ~@4]' +
+          ' [e5 d#5 e5@2 g5@2 e5@2 c6 b5 c6@2 g5@4 | e5 d#5 e5 g5 c6 b5 c6 e6 e6 d#6 e6 c6 g5@4]' +
+          ' [a5 g#5 a5 c6 f6@2 c6@2 ab5 g5 ab5 c6 f6@2 c6@2]' +
+          ' [g5 c6 e6 c6 g5 e5 c5 e5 [e5 d5 e5 d5 e5 d5 e5 d5 e5 d5 e5 d5]@6 c5 d5] [c5@2 g4@2 c5@2 ~@10]>' },
 ]
 
 // ---------- CHORDS ----------
-// The left hand's notes for each chord, low to high (C3 = c3). The lowest is the bass.
-// I64 is the "cadential six-four": the bass already on G under a C chord, just before V7.
-// II and III are the borrowed dominants (D7 leading to G, E7 leading to A minor).
+// The left hand's three notes for each chord, low to high (c3 is the C below middle C).
+// The lowest note is the bass. 64, 6, 65 mean the chord is turned so another note is in the bass;
+// o7 is a diminished seventh, Ger the "augmented sixth" that leans hard into the cadence.
 const CHORDS = {
-  I: 'c3 e3 g3', I6: 'e3 g3 c4', I64: 'g2 c3 e3', IV: 'c3 f3 a3', IVr: 'f3 a3 c4',
-  ii: 'd3 f3 a3', ii6: 'f3 a3 d4', vi: 'a2 c3 e3',
-  V: 'b2 d3 g3', V7: 'g2 b2 f3', V65: 'b2 f3 g3', V43: 'd3 f3 g3',
-  II: 'f#2 c3 d3', III: 'g#2 d3 e3',
+  C: 'c3 e3 g3', C6: 'e3 g3 c4', C64: 'g2 c3 e3', C7: 'e3 bb3 c4',
+  Cm: 'c3 eb3 g3', Cm64: 'g2 c3 eb3', Db: 'f3 ab3 db4',
+  Dm: 'd3 f3 a3', Dm6: 'f3 a3 d4', D7: 'f#2 c3 d3', E7: 'g#2 d3 e3',
+  F: 'f3 a3 c4', Fc: 'c3 f3 a3', Fm: 'f3 ab3 c4', Fm6: 'ab2 c3 f3', 'F#o7': 'f#2 c3 eb3',
+  G: 'b2 d3 g3', G7: 'g2 b2 f3', G65: 'b2 f3 g3',
+  Ab: 'ab2 c3 eb3', Ger: 'ab2 c3 f#3', Am: 'a2 c3 e3', A7: 'c#3 g3 a3', Bo7: 'b2 f3 ab3',
 }
 
 // ---------- KEYS ----------
-// Every 16 bars it picks one of these keys (half steps away from C): G (the dominant), C and F.
-// The weights make C, home, come up most often, and G more often than F, as in a sonata.
-const KEYS = [-5, 0, 5]
-const KEY_WEIGHTS = [2, 3, 1]
+// Every 16 bars it picks one of these keys (half steps away from C): G (the dominant), C, E flat
+// and F. The weights make C, home, come up most often, and G more often than the others.
+const KEYS = [-5, 0, 3, 5]
+const KEY_WEIGHTS = [2, 3, 1, 1]
 
 // ---------- HOW IT'S PLAYED ----------
 // Every 8 bars it picks one of these, by weight, so a repeat often comes back softer or louder:
-//   dolce:     played gently, the left hand in soft held or broken chords
-//   alberti:   the left hand in the classic Alberti bass (low, high, middle, high)
-//   brillante: played hard, a quick Alberti bass in sixteenths and octaves in the bass
+//   dolce:     played gently, the left hand in eighth notes
+//   alberti:   the left hand in running sixteenths, the Alberti bass and broken chords
+//   brillante: played hard, sixteenths in the left hand and octaves in the bass
 const ENERGY_WEIGHTS = { dolce: 2, alberti: 3, brillante: 2 }
 
-// ---------- LEFT HAND SHAPES ----------
-// These count up the chord: 0 its bass, 1 the middle note, 2 the top note,
-// 3 the bass an octave up, 5 the bass an octave down. One is picked every 4 bars.
-const dolceShapes = ['[0,1,2]@4 [0,1,2]@4', '0@2 [1,2]@2 0@2 [1,2]@2', '0 1 2 1 0 1 2 1']
-const albertiShapes = ['0 2 1 2 0 2 1 2', '0 2 1 2 0 2 1 2', '0 [1,2] 0 [1,2] 0 [1,2] 0 [1,2]']
-const brillanteShapes = ['0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2', '0 3 2 3 1 3 2 3 0 3 2 3 1 3 2 3']
-// the last bar of every period: one chord, then a breath before the next one
-const cadence = '[0,1,2]@6 ~@2'
+// ---------- LEFT HAND PATTERNS ----------
+// These count up the chord: 0 its bass, 1 the middle note, 2 the top note, 3 4 5 the same an
+// octave up, 6 the bass an octave down. One is picked every 4 bars.
+const dolceShapes = ['0 2 1 2 0 2 1 2', '0 [1,2] [1,2] [1,2] 0 [1,2] [1,2] [1,2]', '0 1 2 3 2 1 2 1']
+const albertiShapes = ['0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2', '0 2 1 2 3 2 1 2 0 2 1 2 3 2 1 2',
+                       '0 1 2 1 3 1 2 1 0 1 2 1 3 1 2 1']
+const brillanteShapes = ['0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2', '0 1 2 3 4 3 2 1 0 1 2 3 4 3 2 1',
+                         '0 3 1 3 2 3 1 3 0 3 1 3 2 3 1 3']
+// the last bar of every period: the chord, then a breath before the next one
+const cadence = '[0,1,2]@12 ~@4'
 
 // a swell over each 4-bar half (louder toward the third bar, easing off at the cadence)
 const SWELL = [.82, .88, .95, .86, .84, .9, .97, .86]
@@ -105,20 +134,21 @@ const weighted = (weights, bars, salt, phrase) => {
 }
 const choice = (list, bars, salt) => every(bars, list.length, salt).pick(list.map(x => mini(x)))
 
-// each chord as midi numbers: [bass, middle, top, bass an octave up, -, bass an octave down]
-const PC = { c: 0, 'c#': 1, d: 2, eb: 3, e: 4, f: 5, 'f#': 6, g: 7, 'g#': 8, ab: 8, a: 9, bb: 10, b: 11 }
+// each chord as midi numbers: [bass, middle, top, the three an octave up, bass an octave down]
+const PC = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, bb: 10, b: 11 }
 const midi = x => { const m = /^([a-g][#b]?)(\d)$/.exec(x); return PC[m[1]] + 12 * (Number(m[2]) + 1) }
 const VOICE = {}
 for (const [name, notes] of Object.entries(CHORDS)) {
   const [b, m, t] = notes.split(' ').map(midi)
-  VOICE[name] = [b, m, t, b + 12, m + 12, b - 12]
+  VOICE[name] = [b, m, t, b + 12, m + 12, t + 12, b - 12]
 }
 
 const which = steer.lock('theme', weighted(themes.map(t => t.weight), 16, 0, 8), themes.map(t => t.name))
 const tune = which.pick(themes.map(t => note(mini(t.tune))))
 const harmony = which.pick(themes.map(t => mini('<' + t.chords + '>')))
 const key = steer.lock('key', weighted(KEY_WEIGHTS, 16, 3.71, 8).fmap(i => KEYS[i]))
-// the left hand stays in the same part of the keyboard: keys above E go down an octave instead
+// the hands stay in the same part of the keyboard: in the higher keys they go down an octave
+const tuneKey = key.fmap(k => (k >= 4 ? k - 12 : k))
 const handKey = key.fmap(k => (k >= 3 ? k - 12 : k))
 const energy = steer.lock('part', weighted(Object.values(ENERGY_WEIGHTS), 8, 9.13), Object.keys(ENERGY_WEIGHTS))
 
@@ -126,39 +156,47 @@ const energy = steer.lock('part', weighted(Object.values(ENERGY_WEIGHTS), 8, 9.1
 const onChord = (shape) => note(shape.fmap(i => c => VOICE[c][i]).appLeft(harmony))
 // the low octaves leave out anything under E1, so the bass never turns to rumble
 const noRumble = x => x.filterValues(v => v.note >= 28)
-// how loud each bar is: the swell, a little loose
-const swell = (lo, hi) => signal(t => SWELL[((Math.floor(t) % 8) + 8) % 8]).mul(rand.range(lo, hi))
+// how loud each note is: the swell, the downbeat a little stronger than the beats, and the
+// beats stronger than the quick notes between them, a little loose
+const accent = t => { const f = t - Math.floor(t); return f < 1e-6 ? 1 : Math.abs(f * 4 - Math.round(f * 4)) < 1e-6 ? .95 : .88 }
+const touch = (lo, hi) => signal(t => SWELL[((Math.floor(t) % 8) + 8) % 8] * accent(t)).mul(rand.range(lo, hi))
 // the piano in a small hall
-const piano = (x, sound) => x.s(sound).room(.4).roomsize(5)
+const piano = (x, sound) => x.s(sound).room(.38).roomsize(5)
 
 // the right hand
-const melody = (sound, g) => piano(tune.add(note(key)), sound)
-  .velocity(swell(.9, 1)).clip(1.05).release(.4).gain(g)
+const melody = (sound, g) => piano(tune.add(note(tuneKey)), sound)
+  .velocity(touch(.92, 1)).clip(1.05).release(.35).gain(g)
 
-// the left hand: the shape for bars 1-7 of a period, one chord on bar 8
-const leftHand = (shapes, salt, sound, g, clip, extra = '') => piano(stack(
+// the left hand: written out for themes that have it, else a pattern for bars 1-7 and one
+// chord on bar 8
+const pattern = (shapes, salt, extra) => stack(
   onChord(choice(shapes, 4, salt)).mask('<1!7 0>'),
   onChord(mini(cadence.replace('[0,1,2]', '[0,1,2' + extra + ']'))).mask('<0!7 1>'),
-).add(note(handKey)).apply(noRumble), sound).velocity(swell(.78, .88)).clip(clip).release(.35).gain(g)
+)
+const leftHand = (shapes, salt, sound, g, clip, extra = '') => piano(
+  which.pick(themes.map(t => (t.left ? note(mini(t.left)) : pattern(shapes, salt, extra))))
+    .add(note(handKey)).apply(noRumble), sound)
+  .velocity(touch(.76, .86)).clip(clip).release(.3).gain(g)
 
-// octaves on the first and third beat, low in the bass
-const octaveBass = (sound, g) => piano(onChord(mini('5@4 5@4')).mask('<1!7 0>').add(note(handKey)).apply(noRumble), sound)
-  .velocity(swell(.8, .9)).clip(1).release(.4).gain(g)
+// octaves on the first and third beat, low in the bass (not under a written-out left hand)
+const octaveBass = (sound, g) => piano(which.pick(themes.map(t => (t.left ? silence
+  : onChord(mini('6@8 6@8')).mask('<1!7 0>')))).add(note(handKey)).apply(noRumble), sound)
+  .velocity(touch(.8, .9)).clip(1).release(.35).gain(g)
 
 const dolce = stack(
-  melody('piano_soft', .72),
-  leftHand(dolceShapes, .29, 'piano_soft', .4, 1.1),
-).lpf(2600)
+  melody('piano_soft', .7),
+  leftHand(dolceShapes, .29, 'piano_soft', .38, 1.1),
+).lpf(2800)
 
 const alberti = stack(
-  melody('piano', .76),
-  leftHand(albertiShapes, .53, 'piano', .38, 1.25),
-).lpf(4200)
+  melody('piano', .72),
+  leftHand(albertiShapes, .53, 'piano', .32, 1.2),
+).lpf(4400)
 
 const brillante = stack(
-  melody('piano_loud', .8),
-  leftHand(brillanteShapes, .87, 'piano_loud', .32, 1.3, ',5'),
-  octaveBass('piano_loud', .38),
+  melody('piano_loud', .76),
+  leftHand(brillanteShapes, .87, 'piano_loud', .27, 1.2, ',6'),
+  octaveBass('piano_loud', .32),
 ).lpf(6000)
 
 energy.pick([dolce, alberti, brillante]).early(SEED * 16)

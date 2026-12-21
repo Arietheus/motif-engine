@@ -46,7 +46,7 @@
     "file": "pieces/sonatina.js",
     "key": "C major",
     "sounds": ["salamander"],
-    "about": "A little classical piano sonata: a singing tune over an Alberti bass, every phrase a question and an answer that comes home, in a new order every time.",
-    "details": ["solo piano", "112 BPM", "C · F · G major", "6 themes"]
+    "about": "A classical piano sonata in the style of Mozart: running scales, turns and trills over a busy left hand, a stormy turn to C minor, hands that answer each other and a development that wanders through keys, in a new order every time.",
+    "details": ["solo piano", "120 BPM", "C · E♭ · F · G major", "6 themes"]
   }
 ]
