@@ -62,4 +62,4 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 **The other sounds** (`toybox`, `glade`, `garage`, `bossa`) aren't recordings. `scripts/render-sounds.py` synthesises them from scratch and they're under the same license as the rest of the project.
 
-**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. The piano samples keep CC BY 3.0, the chamber samples stay CC0, and the fonts in `fonts/` keep the SIL Open Font License 1.1 (Fraunces © The Fraunces Project Authors; IBM Plex Mono © IBM Corp.).
+**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. The piano samples keep CC BY 3.0, the chamber samples stay CC0, and the font in `fonts/` keeps the SIL Open Font License 1.1 (IBM Plex Mono © IBM Corp.).

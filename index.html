@@ -13,26 +13,28 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header class="topbar">
     <span class="wordmark">motif-engine</span>
-    <a class="topbar-link" href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">source ↗</a>
+    <a class="topbar-link" href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">source on github</a>
   </header>
 
   <main>
+    <p class="intro">Six endless pieces written in <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>. Pick one, press play, and steer it while it plays. It never plays the same way twice.</p>
+
     <div class="stage">
+      <section class="pieces" aria-labelledby="pieces-title">
+        <h2 class="label" id="pieces-title">pieces</h2>
+        <ol class="tracklist" id="tracklist"></ol>
+        <label class="visually-hidden" for="piece-select">Piece</label>
+        <select id="piece-select" class="visually-hidden" tabindex="-1"></select>
+      </section>
+
       <section class="piece">
-        <div class="picker">
-          <label class="eyebrow" for="piece-select">Piece</label>
-          <div class="select-wrap">
-            <select id="piece-select"></select>
-          </div>
-        </div>
-        <p class="eyebrow" id="piece-number">No. 01</p>
-        <h1 id="piece-title">never home <em>(endless)</em></h1>
+        <p class="label"><span id="piece-number">01</span> / now showing</p>
+        <h1 id="piece-title">never home</h1>
         <p class="about" id="piece-about"></p>
         <ul class="details" id="piece-details"></ul>
 
@@ -41,42 +43,42 @@
             <span class="toggle-icon" aria-hidden="true"></span>
             <span class="toggle-label">Loading</span>
           </button>
-          <button id="reshuffle" class="text-button" disabled hidden>New stream</button>
+          <button id="reshuffle" class="text-button" disabled hidden>new stream</button>
           <p class="readout" id="status" role="status">Loading the sounds…</p>
         </div>
       </section>
 
       <aside class="controls" aria-labelledby="controls-title">
         <div class="controls-head">
-          <h2 class="eyebrow" id="controls-title">Steer it</h2>
-          <button id="reset" class="text-button">Back to auto</button>
+          <h2 class="label" id="controls-title">steer it</h2>
+          <button id="reset" class="text-button">back to auto</button>
         </div>
         <div class="control control-wide">
-          <label class="eyebrow" for="variety">Variety</label>
+          <label class="label" for="variety">variety</label>
           <input type="range" id="variety" min="0" max="4" step="1" value="3">
           <p class="control-now" id="variety-value"></p>
         </div>
         <div class="control">
-          <label class="eyebrow" for="theme-select">Theme</label>
+          <label class="label" for="theme-select">theme</label>
           <div class="select-wrap"><select id="theme-select"></select></div>
           <p class="control-now"></p>
         </div>
         <div class="control">
-          <label class="eyebrow" for="key-select">Key</label>
+          <label class="label" for="key-select">key</label>
           <div class="select-wrap"><select id="key-select"></select></div>
           <p class="control-now"></p>
         </div>
         <div class="control">
-          <label class="eyebrow" for="part-select">Part</label>
+          <label class="label" for="part-select">part</label>
           <div class="select-wrap"><select id="part-select"></select></div>
           <p class="control-now"></p>
         </div>
         <div class="control control-wide">
-          <label class="eyebrow" for="tempo">Tempo</label>
+          <label class="label" for="tempo">tempo</label>
           <input type="range" id="tempo" min="70" max="130" step="5" value="100">
           <p class="control-now" id="tempo-value"></p>
         </div>
-        <p class="controls-note">Changes start on the next bar.</p>
+        <p class="controls-note">changes kick in on the next bar</p>
       </aside>
     </div>
 
@@ -87,27 +89,23 @@
 
   <footer class="credits">
     <p>
-      Played with <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>,
-      © 2022 Strudel contributors, GNU AGPL-3.0
-      (<a href="https://codeberg.org/uzu/strudel" target="_blank" rel="noopener">source</a>).
+      Runs on <a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a>
+      (© 2022 Strudel contributors, GNU AGPL-3.0, <a href="https://codeberg.org/uzu/strudel" target="_blank" rel="noopener">source</a>).
       Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano V3</a>
-      by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>,
-      trimmed to three loudness layers.
-      Cello, violas, flute and double bass (in velvet hour):
+      by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.
+      Cello, violas, flute and double bass in velvet hour:
       <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2: Community Edition</a>
       by Versilian Studios, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.
-      The other sounds are synthesised from scratch for this project.
-      Type: Fraunces and IBM Plex Mono, SIL Open Font License 1.1.
+      Everything else is synthesised from scratch. Type: IBM Plex Mono, SIL Open Font License 1.1.
     </p>
     <p>
       motif-engine is free software under the
       <a href="https://github.com/Arietheus/motif-engine/blob/main/LICENSE" target="_blank" rel="noopener">GNU AGPL-3.0</a>.
-      <a href="https://github.com/Arietheus/motif-engine" target="_blank" rel="noopener">Source code</a>.
     </p>
   </footer>
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

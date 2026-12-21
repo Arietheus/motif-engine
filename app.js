@@ -37,19 +37,24 @@ const pad = (n) => String(n).padStart(2, '0');
 
 function showPiece(piece) {
   const index = pieces.indexOf(piece);
-  $('piece-number').textContent = `No. ${pad(index + 1)}`;
+  $('piece-number').textContent = pad(index + 1);
   const title = $('piece-title');
-  title.textContent = piece.title + ' ';
+  title.textContent = piece.title;
   if (piece.subtitle) {
-    const em = document.createElement('em');
-    em.textContent = `(${piece.subtitle})`;
-    title.append(em);
+    const sub = document.createElement('span');
+    sub.className = 'subtitle';
+    sub.textContent = piece.subtitle;
+    title.append(' ', sub);
   }
   $('piece-about').textContent = piece.about || '';
   const details = $('piece-details');
   details.replaceChildren(...(piece.details || []).map((d) => Object.assign(document.createElement('li'), { textContent: d })));
   document.title = `${piece.title}${piece.subtitle ? ` (${piece.subtitle})` : ''} · motif-engine`;
   $('piece-select').value = piece.id;
+  for (const row of document.querySelectorAll('#tracklist button')) {
+    if (row.dataset.id === piece.id) row.setAttribute('aria-current', 'true');
+    else row.removeAttribute('aria-current');
+  }
 }
 
 function renderPicker() {
@@ -66,6 +71,29 @@ function renderPicker() {
   more.disabled = true;
   more.textContent = 'more pieces on the way…';
   select.append(more);
+  // the list of pieces you click on; it works the dropdown, which does the rest
+  const list = $('tracklist');
+  list.replaceChildren(...pieces.map((piece, i) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.dataset.id = piece.id;
+    const num = Object.assign(document.createElement('span'), { className: 'num', textContent: pad(i + 1) });
+    const name = Object.assign(document.createElement('span'), { className: 'name', textContent: piece.title });
+    const what = Object.assign(document.createElement('span'), { className: 'what', textContent: (piece.details || [])[0] || '' });
+    row.append(num, name, what);
+    row.addEventListener('click', () => {
+      if (select.value === piece.id) return;
+      select.value = piece.id;
+      select.dispatchEvent(new Event('change'));
+    });
+    const li = document.createElement('li');
+    li.append(row);
+    return li;
+  }));
+  const soon = document.createElement('li');
+  soon.className = 'soon';
+  soon.textContent = `${pad(pieces.length + 1)}  more on the way`;
+  list.append(soon);
   select.addEventListener('change', () => {
     const piece = pieces.find((p) => p.id === select.value);
     if (piece) selectPiece(piece, true);
