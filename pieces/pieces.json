@@ -38,5 +38,15 @@
     "sounds": ["garage"],
     "about": "Drift phonk: a crushed cowbell riff that stutters and leaps in a dark minor key, over a distorted 808 and a pounding kick, in a new order every time.",
     "details": ["cowbell, 808, drone, drums", "145 BPM", "C · D · E♭ phrygian", "6 riffs"]
+  },
+  {
+    "id": "sonatina",
+    "title": "sonatina",
+    "subtitle": "endless",
+    "file": "pieces/sonatina.js",
+    "key": "C major",
+    "sounds": ["salamander"],
+    "about": "A little classical piano sonata: a singing tune over an Alberti bass, every phrase a question and an answer that comes home, in a new order every time.",
+    "details": ["solo piano", "112 BPM", "C · F · G major", "6 themes"]
   }
 ]

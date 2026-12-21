@@ -1,7 +1,7 @@
 # motif-engine
 
 A music engine that takes a motif and a mood and keeps playing forever, never the same way twice.
-It has four pieces so far, picked from the **Piece** dropdown at the top of the page:
+It has five pieces so far, picked from the **Piece** dropdown at the top of the page:
 
 - **never home (endless)**, an all-piano piece. Every 4 bars it picks one of its themes, every
   8 bars a key (E♭, G or B) and a loudness (hush, warm or full), and it keeps changing the rolling
@@ -21,6 +21,12 @@ It has four pieces so far, picked from the **Piece** dropdown at the top of the 
   Every 8 bars it picks a part (the drop, a switch with the riff up an octave or a second riff,
   a rush with the 808 bouncing in octaves, a half-time part or a break), every 16 bars a riff and
   every 32 bars a key (C, D or E♭). Its sounds are synthesised from scratch for this project as well.
+- **sonatina (endless)**, a little classical piano sonata at 112 BPM, on the same grand piano as
+  never home: one singing tune in the right hand over an Alberti bass (low, high, middle, high) in
+  the left, plain major and minor chords, and every 8 bars a question that stops on the V chord and
+  an answer that comes home through a cadence, often with a trill. Every 16 bars it picks a theme
+  (so you usually hear it twice, like the repeats in a sonata) and a key (C, the dominant G, or F),
+  and every 8 bars how it's played (dolce, alberti or brillante).
 
 **Listen in your browser:** <https://arietheus.github.io/motif-engine/>
 (press Play, and it keeps going until you stop it). Or hear [preview.mp3](preview.mp3),
