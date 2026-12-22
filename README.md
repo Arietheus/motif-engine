@@ -33,6 +33,22 @@ Under it, **mix it** changes the sound right away: a volume and mute for each la
 
 **Export it** saves the piece as a file, as long as you want it: pick a length (up to 3 hours) and mp3 or wav, and it renders that much with your current steering and mix, usually several times faster than real time. A 30-minute mp3 is about 43 MB. The music pauses while it renders, and the file fades out over its last few seconds. Every export is a new stream, like pressing Play. Wav is lossless but big (about 10 MB a minute), so it goes up to an hour. Phones get shorter limits (2 hours of mp3, 20 minutes of wav) because they have less room for a big file.
 
+## Using the music
+
+Anything you export or record from the pieces is yours to use under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Put it in a video, a stream, a game or your own track, cut it up, even sell it, as long as you give credit. This line does it:
+
+```
+Music: motif-engine by Arietheus, https://github.com/Arietheus/motif-engine (CC BY 4.0)
+```
+
+If the piano is in what you use, credit it too, because it has its own license. It plays in never home, sonatina, velvet hour and snow globe, and in any piece where you picked grand piano for the melody or chords in **mix it**:
+
+```
+Piano: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0)
+```
+
+The other instruments need no credit. This covers the audio only. The code and the pieces' files stay under the AGPL, see below.
+
 ## Make your own piece
 
 Every piece is one [Strudel](https://strudel.cc) file in [`pieces`](pieces), and the Steer it panel picks up any piece that follows the same few conventions. [MAKING-A-PIECE.md](MAKING-A-PIECE.md) walks through it, starting from [`pieces/starter.js`](pieces/starter.js), a 60-line piece you can copy. If you make one, open a pull request, I'd like to hear it.
@@ -69,4 +85,4 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 **The other sounds** (`toybox`, `glade`, `garage`, `bossa`) aren't recordings. `scripts/render-sounds.py` synthesises them from scratch and they're under the same license as the rest of the project.
 
-**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. The piano samples keep CC BY 3.0, the chamber and winter samples stay CC0, and the font in `fonts/` keeps the SIL Open Font License 1.1 (IBM Plex Mono © IBM Corp.).
+**This project** is under the GNU AGPL-3.0 or any later version, same as Strudel, see [LICENSE](LICENSE). Share it and change it as you like, but if you share it or run it for other people over a network, share your source under the same license. Music you export from it is under CC BY 4.0 instead, see [Using the music](#using-the-music). The piano samples keep CC BY 3.0, the chamber and winter samples stay CC0, and the font in `fonts/` keeps the SIL Open Font License 1.1 (IBM Plex Mono © IBM Corp.).
