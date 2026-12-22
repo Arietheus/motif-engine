@@ -20,6 +20,7 @@ Copy `pieces/starter.js` to something like `pieces/undertow.js`, then add an ent
   "file": "pieces/undertow.js",
   "key": "C major",
   "sounds": ["salamander"],
+  "layers": ["melody", "chords"],
   "about": "A line or two about it.",
   "details": ["solo piano", "96 BPM", "B♭ · C · E♭", "2 themes"]
 }
@@ -28,6 +29,7 @@ Copy `pieces/starter.js` to something like `pieces/undertow.js`, then add an ent
 - `id` is also the link to it: `…/motif-engine/#undertow`.
 - `key` is the key the themes are written in. The Key menu uses it to name keys.
 - `sounds` is which sound sets to load (see the list at the end).
+- `layers` is what the mixer shows a volume and mute for, in that order (see section 5).
 - `details` is the small print under the title. Write whatever helps.
 
 Reload the page and it's in the menu.
@@ -94,20 +96,22 @@ section.pick([soft, full]).early(SEED * 8)
 
 A part can be anything: a different instrument, the tune an octave down, the drums dropping out. black ice has five (drop, switch, rush, half, break), each with its own drums and 808.
 
-## 5. What makes the Steer it panel work
+## 5. What makes the Steer it panel and the mixer work
 
-The block marked "machinery" in the starter is what connects the piece to the panel. Copy it as it is. The parts that matter:
+The block marked "machinery" in the starter is what connects the piece to the panels. Copy it as it is. The parts that matter:
 
 ```js
 const steer = globalThis.motifEngine ?? { ... }
 const which = steer.lock('theme', weighted(...), themes.map(t => t.name))
 const key = steer.lock('key', every(8, KEYS.length, 3.71).fmap(i => KEYS[i]))
 const section = steer.lock('part', weighted(...), Object.keys(PART_WEIGHTS))
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 ```
 
 - `steer.lock(...)` lets the panel hold a theme, key or part. Without it the menu is still there but does nothing.
 - `every` and `weighted` ask `steer.block` how long a choice should last, which is how the Variety slider works.
 - The numbers like `3.71` and `9.13` keep the choices from all changing on the same bar. Any number works, just make them different.
+- `layer('melody', x)` puts a sound in one of the mixer's layers. The names are yours, but call the tune `melody` and the accompaniment `chords`, because those two can be moved to another instrument. List the names in `layers` in `pieces.json`.
 - The `?? { ... }` part means the file also plays on [strudel.cc](https://strudel.cc) on its own, without the page. If you paste it there, change `piano_soft` and `piano_loud` to `piano`, since those two only exist in this repo.
 
 Tempo comes from `setcpm(...)` at the top. The panel scales whatever you set there.

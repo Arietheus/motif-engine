@@ -152,6 +152,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -215,59 +218,59 @@ const hall = (x) => x.orbit(8).room(.45).roomsize(6)
 const sparkle = (x) => x.orbit(9).room(.4).roomsize(5).delay(.25).delaytime(60 / 116 * .75).delayfeedback(.25)
 
 // ---- the tune ----
-const pianoTune = (g, sound = 'piano') => room(dress(tune, sound)).velocity(swell(.8, .92))
-  .clip(1.1).release(.25).gain(g)
+const pianoTune = (g, sound = 'piano') => layer('melody', room(dress(tune, sound)).velocity(swell(.8, .92))
+  .clip(1.1).release(.25).gain(g))
 // the tune in octaves. The tune, the octave under it and the chords each use a different
 // layer of the piano, so a note they share never plays the same recording twice at once.
 const pianoOctaves = (g) => stack(pianoTune(g), pianoTune(g * .6, 'piano_loud').add(note(-12)).lpf(2500))
-const glockTune = (g) => sparkle(dress(tune.add(note(24)), 'glock').apply(glockRange))
-  .velocity(swell(.8, .95)).clip(1).release(.6).hpf(600).gain(g)
-const celestaTune = (g) => sparkle(dress(tune.add(note(12)), 'celesta')).velocity(swell(.8, .9))
-  .clip(1.2).release(.5).lpf(5000).gain(g)
-const violinTune = (g) => hall(dress(tune, 'violins')).velocity(swell(.85, .95)).attack(.03)
-  .clip(1).release(.4).lpf(6000).gain(g)
+const glockTune = (g) => layer('melody', sparkle(dress(tune.add(note(24)), 'glock').apply(glockRange))
+  .velocity(swell(.8, .95)).clip(1).release(.6).hpf(600).gain(g))
+const celestaTune = (g) => layer('melody', sparkle(dress(tune.add(note(12)), 'celesta')).velocity(swell(.8, .9))
+  .clip(1.2).release(.5).lpf(5000).gain(g))
+const violinTune = (g) => layer('melody', hall(dress(tune, 'violins')).velocity(swell(.85, .95)).attack(.03)
+  .clip(1).release(.4).lpf(6000).gain(g))
 
 // ---- piano chords ----
-const pianoComp = (shape, g, sound = 'piano') => room(dress(onChord(shape), sound)).clip(.9).release(.15)
-  .lpf(3200).velocity(rand.range(.7, .85)).gain(g)
+const pianoComp = (shape, g, sound = 'piano') => layer('chords', room(dress(onChord(shape), sound)).clip(.9).release(.15)
+  .lpf(3200).velocity(rand.range(.7, .85)).gain(g))
 
 // ---- double bass ----
-const walkingBass = (g) => room(stack(
+const walkingBass = (g) => layer('bass', room(stack(
   dress(onChord(choice(walks, 4, .61), harmony, BASS), 'upright').apply(noRumble).clip(.95).gain(g),
   dress(onChord(choice(leadIns, 4, .83), harmony.early(1 / 4), BASS), 'upright', key.early(1 / 4))
     .apply(noRumble).clip(.95).gain(g * .8),
-)).release(.12).lpf(1800)
-const longBass = (lines, g) => room(dress(onChord(choice(lines, 4, .47), harmony, BASS), 'upright'))
-  .apply(noRumble).clip(1).release(.2).lpf(1500).gain(g)
+)).release(.12).lpf(1800))
+const longBass = (lines, g) => layer('bass', room(dress(onChord(choice(lines, 4, .47), harmony, BASS), 'upright'))
+  .apply(noRumble).clip(1).release(.2).lpf(1500).gain(g))
 
 // ---- bells and drums ----
 // sleigh bells: every eighth, leaning on beats 2 and 4, a different shake each time
-const sleighBells = (g) => room(s('sleigh*8').n(irand(7)))
-  .velocity(mini('.62 .45 .95 .45 .62 .45 .95 .5')).mul(gain(rand.range(.85, 1))).hpf(2500).gain(g)
-const sleighBeat = (g) => room(s('~ sleigh ~ sleigh').n(irand(7))).velocity(rand.range(.8, 1)).hpf(2500).gain(g)
+const sleighBells = (g) => layer('drums', room(s('sleigh*8').n(irand(7)))
+  .velocity(mini('.62 .45 .95 .45 .62 .45 .95 .5')).mul(gain(rand.range(.85, 1))).hpf(2500).gain(g))
+const sleighBeat = (g) => layer('drums', room(s('~ sleigh ~ sleigh').n(irand(7))).velocity(rand.range(.8, 1)).hpf(2500).gain(g))
 // a long shake of the bells leading into the next 8 bars
-const shakeIn = (g) => hall(s('~@3 shake').mask(mini('<0 0 0 0 0 0 0 1>'))).hpf(2000).gain(g)
-const brushes = (g) => room(s('~ brush ~ brush')).velocity(rand.range(.75, 1)).gain(g)
-const hatFoot = (g) => room(s('~ chick ~ chick')).velocity(rand.range(.8, 1)).gain(g)
-const bassDrum = (g, pattern = 'bdrum ~ ~ ~') => room(s(pattern).n(irand(2))).velocity(rand.range(.8, 1))
-  .lpf(900).gain(g)
-const ting = (g) => hall(s('<triangle ~>').n(irand(2))).velocity(rand.range(.8, 1)).gain(g)
+const shakeIn = (g) => layer('drums', hall(s('~@3 shake').mask(mini('<0 0 0 0 0 0 0 1>'))).hpf(2000).gain(g))
+const brushes = (g) => layer('drums', room(s('~ brush ~ brush')).velocity(rand.range(.75, 1)).gain(g))
+const hatFoot = (g) => layer('drums', room(s('~ chick ~ chick')).velocity(rand.range(.8, 1)).gain(g))
+const bassDrum = (g, pattern = 'bdrum ~ ~ ~') => layer('drums', room(s(pattern).n(irand(2))).velocity(rand.range(.8, 1))
+  .lpf(900).gain(g))
+const ting = (g) => layer('drums', hall(s('<triangle ~>').n(irand(2))).velocity(rand.range(.8, 1)).gain(g))
 // temple blocks: a horse's hooves, high and low, with the odd extra step
-const clipClop = (g) => room(s('blocks*8').n(mini('<[0 1 0 1 0 1 0 1] [0 1 0 1 0 1 [0|2] 1]>')))
-  .velocity(mini('1 .7 .85 .7 1 .7 .85 .75')).mul(gain(rand.range(.85, 1))).gain(g)
+const clipClop = (g) => layer('drums', room(s('blocks*8').n(mini('<[0 1 0 1 0 1 0 1] [0 1 0 1 0 1 [0|2] 1]>')))
+  .velocity(mini('1 .7 .85 .7 1 .7 .85 .75')).mul(gain(rand.range(.85, 1))).gain(g))
 
 // ---- glockenspiel, celesta, horns, choir ----
-const celestaAnswers = (g) => sparkle(dress(onChord(choice(answers, 8, 1.37)).add(note(24)).mask(mini(atEnds)), 'celesta'))
-  .clip(1.2).release(.5).velocity(rand.range(.7, .85)).lpf(5000).gain(g)
+const celestaAnswers = (g) => layer('chords', sparkle(dress(onChord(choice(answers, 8, 1.37)).add(note(24)).mask(mini(atEnds)), 'celesta'))
+  .clip(1.2).release(.5).velocity(rand.range(.7, .85)).lpf(5000).gain(g))
 // the celesta rings the chord's top note on every chord change
-const celestaRing = (g) => sparkle(dress(note(harmony.fmap(c => VOICE[c][8] + 12)), 'celesta'))
-  .clip(1.5).release(.5).lpf(5000).gain(g)
-const hornPad = (g) => hall(dress(heldChord([1, 2, 3]), 'horn')).attack(.18).clip(1.02).release(.7)
-  .lpf(2400).gain(g)
-const hornStabs = (g) => hall(dress(onChord(mini('[1,2,3]@2 ~@6')), 'horn')).attack(.03).clip(.8)
-  .release(.3).lpf(2600).velocity(rand.range(.75, .9)).gain(g)
-const choir = (g) => hall(dress(heldChord([1, 3, 4]), 'choir')).attack(.4).clip(1.02).release(1)
-  .lpf(3200).gain(g)
+const celestaRing = (g) => layer('chords', sparkle(dress(note(harmony.fmap(c => VOICE[c][8] + 12)), 'celesta'))
+  .clip(1.5).release(.5).lpf(5000).gain(g))
+const hornPad = (g) => layer('pads', hall(dress(heldChord([1, 2, 3]), 'horn')).attack(.18).clip(1.02).release(.7)
+  .lpf(2400).gain(g))
+const hornStabs = (g) => layer('chords', hall(dress(onChord(mini('[1,2,3]@2 ~@6')), 'horn')).attack(.03).clip(.8)
+  .release(.3).lpf(2600).velocity(rand.range(.75, .9)).gain(g))
+const choir = (g) => layer('pads', hall(dress(heldChord([1, 3, 4]), 'choir')).attack(.4).clip(1.02).release(1)
+  .lpf(3200).gain(g))
 
 // ---- the four kinds of part ----
 const firesidePart = stack(

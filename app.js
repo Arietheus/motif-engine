@@ -105,7 +105,7 @@ async function selectPiece(piece, fromClick = false) {
   showPiece(piece);
   offerFor(piece);
   if (fromClick) {
-    history.replaceState(null, '', `#${piece.id}`);
+    saveLink();
     if (playing) await play(); // switch straight over
     else if (ready && !busy && (await loadSoundsFor(piece))) setStatus('Ready');
   }
@@ -165,6 +165,8 @@ async function play() {
   if (piece !== current) return; // another piece was picked while loading
   try {
     await strudel.getAudioContext().resume();
+    attachChain();
+    if (!fading && chain) glide(chain.master.gain, 1);
     // Read the piece fresh each time, so edits show up on the next play.
     const res = await fetch(current.file, { cache: 'no-store' });
     if (!res.ok) throw new Error(`couldn't read ${current.file} (${res.status})`);
@@ -179,6 +181,7 @@ async function play() {
     playing = true;
     startedAt = performance.now();
     updateTransport();
+    applyEffects(); // the crackle starts with the music
   } catch (err) {
     console.error(err);
     stop(false);
@@ -189,6 +192,8 @@ async function play() {
 function stop(say = true) {
   if (ready) strudel.hush();
   playing = false;
+  applyEffects(); // the crackle stops with the music
+  if (fading) unfade();
   updateTransport();
   showNow();
   if (say) setStatus('Stopped');
@@ -343,6 +348,9 @@ function fillMenus() {
     return g;
   };
   menus.key.replaceChildren(option('', 'Auto'), group('Its own keys', own), group('Other keys', other));
+  // a held theme or part this piece doesn't have (from a link, say) goes back to auto
+  if (offer.themes.length && wanted.theme != null && !offer.themes.includes(wanted.theme)) wanted.theme = null;
+  if (offer.parts.length && wanted.part != null && !offer.parts.includes(wanted.part)) wanted.part = null;
   for (const name of Object.keys(menus)) {
     menus[name].value = wanted[name] == null ? '' : String(wanted[name]);
     menus[name].closest('.control').hidden = name !== 'key' && menus[name].options.length < 2;
@@ -408,10 +416,12 @@ function showTempo() {
 varietyInput.addEventListener('input', () => {
   wanted.variety = Number(varietyInput.value);
   showVariety();
+  saveLink();
 });
 for (const [name, menu] of Object.entries(menus)) {
   menu.addEventListener('change', () => {
     wanted[name] = menu.value === '' ? null : name === 'key' ? Number(menu.value) : menu.value;
+    saveLink();
   });
 }
 
@@ -422,6 +432,7 @@ tempoInput.addEventListener('input', () => {
   wanted.tempo = Number(tempoInput.value) / 100;
   showTempo();
   if (setSpeed && writtenSpeed) setSpeed(writtenSpeed * wanted.tempo);
+  saveLink();
 });
 
 function hookTempo(scheduler) {
@@ -440,11 +451,13 @@ $('reset').addEventListener('click', () => {
   showVariety();
   showTempo();
   if (setSpeed && writtenSpeed) setSpeed(writtenSpeed);
+  saveLink();
 });
 
 // a new piece starts with its theme, key and part on Auto; variety and tempo carry over
 async function offerFor(piece) {
   wanted.theme = wanted.key = wanted.part = null;
+  resetMix(piece);
   nowPlaying.theme = nowPlaying.key = nowPlaying.part = null;
   offer = { ...readKey(piece.key), themes: [], parts: [], keys: [] };
   fillMenus();
@@ -460,6 +473,478 @@ async function offerFor(piece) {
 }
 showVariety();
 showTempo();
+
+// ---------- mix it: the mixer, other sounds, effects, the sleep timer and the link ----------
+// The pieces tag each of their sounds with a layer (melody, chords, bass, drums...). Every note
+// passes through shapeNote on its way out, which turns it up or down, mutes it, or plays it on
+// another instrument. These changes are heard straight away, not on the next bar.
+// The effects and the sleep timer are on the page's own output, after everything else.
+
+// the layers each piece has, from pieces.json ("layers"); the pieces also say them as they play
+let layers = [];
+const mix = {}; // layer -> { level: 0 to 1.5, muted }
+const swap = { melody: null, chords: null }; // layer -> an instrument from INSTRUMENTS, or null
+const fx = { reverb: 0, warmth: 0, crackle: 0 }; // 0 to 1 each
+const SWAPPABLE = ['melody', 'chords'];
+
+// The instruments a melody or chords can move to: every pitched sound the site already has.
+// db: how loud its recordings are (measured), lo/hi: the range its recordings cover (midi),
+// held: it sustains (strings, voices, winds). trim: a correction in dB, from listening tests,
+// so a swapped instrument comes out about as loud as the one it replaces.
+const INSTRUMENTS = [
+  { id: 'piano', name: 'grand piano', set: 'salamander', s: 'piano', db: -22.5, lo: 21, hi: 108, for: 'both' },
+  { id: 'keys', name: 'electric piano', set: 'toybox', s: 'keys', db: -12.3, lo: 48, hi: 84, for: 'both', trim: -1.5 },
+  { id: 'harp', name: 'harp', set: 'glade', s: 'harp', db: -11.8, lo: 36, hi: 96, for: 'both', trim: -2 },
+  { id: 'guitar', name: 'steel guitar', set: 'glade', s: 'guitar', db: -13.6, lo: 36, hi: 76, for: 'both', trim: -1.5 },
+  { id: 'nylon', name: 'nylon guitar', set: 'bossa', s: 'nylon', db: -14, lo: 36, hi: 76, for: 'both', trim: -2 },
+  { id: 'celesta', name: 'celesta', set: 'glade', s: 'celesta', db: -12.2, lo: 72, hi: 108, for: 'melody', trim: -2.5 },
+  { id: 'glock', name: 'glockenspiel', set: 'winter', s: 'glock', db: -25.9, lo: 79, hi: 108, for: 'melody' },
+  { id: 'bells', name: 'toy bells', set: 'toybox', s: 'bells', db: -14.9, lo: 72, hi: 108, for: 'melody', trim: -2.5 },
+  { id: 'flute', name: 'flute', set: 'chamber', s: 'flute', db: -19.3, lo: 60, hi: 93, for: 'melody', held: true },
+  { id: 'whistle', name: 'whistle', set: 'toybox', s: 'whistle', db: -7.9, lo: 60, hi: 84, for: 'melody', held: true },
+  { id: 'lead', name: 'synth lead', set: 'toybox', s: 'lead', db: -10.6, lo: 60, hi: 96, for: 'melody', held: true, trim: -1 },
+  { id: 'violins', name: 'violins', set: 'winter', s: 'violins', db: -22.3, lo: 55, hi: 86, for: 'both', held: true, trim: 2 },
+  { id: 'viola', name: 'violas', set: 'chamber', s: 'viola', db: -22.9, lo: 48, hi: 79, for: 'chords', held: true, trim: 6 },
+  { id: 'cello', name: 'cello', set: 'chamber', s: 'cello', db: -20.1, lo: 36, hi: 74, for: 'melody', held: true, trim: 2 },
+  { id: 'horn', name: 'horns', set: 'winter', s: 'horn', db: -18.1, lo: 46, hi: 77, for: 'both', held: true },
+  { id: 'choir', name: 'choir', set: 'glade', s: 'choir', db: -15.8, lo: 48, hi: 84, for: 'both', held: true, trim: 1.5 },
+  { id: 'cowbell', name: 'cowbell', set: 'garage', s: 'cowbell', db: -22.4, lo: 60, hi: 90, for: 'melody', trim: -3 },
+];
+// how loud the sounds the pieces use are, so a swapped instrument comes out about as loud
+const SOUND_DB = {
+  piano_soft: -23.9, piano: -22.5, piano_loud: -22, keys: -12.3, lead: -10.6, whistle: -7.9,
+  bells: -14.9, guitar: -13.6, harp: -11.8, choir: -15.8, celesta: -12.2, bowed: -14.5,
+  nylon: -14, cello: -20.1, viola: -22.9, flute: -19.3, glock: -25.9, horn: -18.1,
+  violins: -22.3, cowbell: -22.4,
+};
+const loadedSets = new Set(); // sound sets that are ready, so a swap only starts once it can sound
+
+function tagLayer(name, pattern) {
+  if (!layers.includes(name)) { layers = [...layers, name]; renderMix(); }
+  return pattern.withValue((v) => (v && typeof v === 'object' ? { ...v, layer: name } : v));
+}
+window.motifEngine.layer = tagLayer;
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+// When two parts move to the same instrument they can land on the very same note at the same
+// moment (say the tune and its doubling an octave up, folded into a glockenspiel's range).
+// Playing it twice only makes it louder and phasey, so the second one is dropped.
+const swappedNotes = new Map(); // "time|sound|note" -> time
+
+// returns the note as it should sound, or null when its layer is muted
+function shapeNote(hap, time) {
+  const v = hap.value;
+  if (!v || typeof v !== 'object' || v.layer == null) return hap;
+  const name = v.layer;
+  const m = mix[name];
+  if (m && (m.muted || m.level === 0)) return null;
+  const out = { ...v };
+  delete out.layer;
+  if (m && m.level !== 1) out.velocity = (out.velocity ?? 1) * m.level;
+  const inst = swap[name];
+  if (inst && loadedSets.has(inst.set)) {
+    swapSound(out, inst);
+    const key = `${time.toFixed(3)}|${out.s}|${out.note}`;
+    if (swappedNotes.has(key)) return null;
+    swappedNotes.set(key, time);
+    if (swappedNotes.size > 400) for (const [k, t] of swappedNotes) if (t < time - 2) swappedNotes.delete(k);
+  }
+  return hap.withValue(() => out);
+}
+
+// moves a note onto another instrument: same pitch (folded into its range), about as loud
+function swapSound(v, inst) {
+  let midi = noteNumber(v);
+  if (midi == null) return; // not a pitched note: leave it
+  while (midi < inst.lo - 2) midi += 12;
+  while (midi > inst.hi + 4) midi -= 12;
+  const from = SOUND_DB[v.s] ?? inst.db;
+  v.note = midi;
+  delete v.n;
+  delete v.freq;
+  v.velocity = (v.velocity ?? 1) * clamp(10 ** ((from - inst.db + (inst.trim ?? 0)) / 20), 0.1, 4);
+  v.s = inst.s;
+  if (inst.held) {
+    v.clip = 1; // strings, voices and winds play every note full length (short stabs would barely speak)
+    v.release = Math.min(v.release ?? 0.2, 0.6);
+  } else {
+    delete v.attack; // a pluck starts at once, even when the strings it replaces faded in
+  }
+}
+
+// ---- the page's output: reverb, warmth, crackle, a safety limiter and the sleep fade ----
+
+let chain = null; // the nodes, made once the audio starts
+let attachedTo = null; // Strudel's output node that's wired into the chain
+
+function impulse(ctx, seconds = 3.2) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const buffer = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch);
+    let smooth = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / rate;
+      const darker = 0.2 + 0.75 * (i / length); // the tail loses its top end as it dies away
+      smooth += (1 - darker) * (Math.random() * 2 - 1 - smooth);
+      data[i] = t < 0.014 ? 0 : smooth * Math.exp(-2.6 * t);
+    }
+  }
+  return buffer;
+}
+
+function crackleBuffer(ctx, seconds = 7) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const buffer = ctx.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * 0.006; // surface hiss
+  const pop = (at, size, width) => {
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    for (let j = 0; j < width && at + j < length; j++) data[at + j] += sign * size * Math.exp(-j / (width / 4)) * (j % 2 ? -0.6 : 1);
+  };
+  for (let n = 0; n < seconds * 26; n++) pop(Math.floor(Math.random() * length), 0.03 + Math.random() ** 3 * 0.25, 8 + Math.floor(Math.random() * 40));
+  for (let n = 0; n < seconds * 0.7; n++) pop(Math.floor(Math.random() * length), 0.35 + Math.random() * 0.3, 30 + Math.floor(Math.random() * 90));
+  return buffer;
+}
+
+function buildChain(ctx) {
+  const node = (make, settings = {}) => Object.assign(make, settings);
+  const c = {
+    ctx,
+    input: ctx.createGain(),
+    send: ctx.createGain(),
+    reverb: node(ctx.createConvolver()),
+    warmIn: ctx.createGain(),
+    bypass: ctx.createGain(),
+    shelf: node(ctx.createBiquadFilter(), { type: 'lowshelf' }),
+    lowpass: node(ctx.createBiquadFilter(), { type: 'lowpass' }),
+    shaper: node(ctx.createWaveShaper(), { oversample: '2x' }),
+    warmOut: ctx.createGain(),
+    crackle: ctx.createGain(),
+    crackleTone: node(ctx.createBiquadFilter(), { type: 'highpass' }),
+    limiter: ctx.createDynamicsCompressor(),
+    master: ctx.createGain(),
+  };
+  c.reverb.buffer = impulse(ctx);
+  c.shelf.frequency.value = 250;
+  c.lowpass.Q.value = 0;
+  c.crackleTone.frequency.value = 600;
+  // a limiter that only steps in near full volume (turned-up layers, a big reverb)
+  c.limiter.threshold.value = -1.5;
+  c.limiter.knee.value = 0;
+  c.limiter.ratio.value = 20;
+  c.limiter.attack.value = 0.002;
+  c.limiter.release.value = 0.2;
+  c.send.gain.value = 0;
+  c.crackle.gain.value = 0;
+  c.warmOut.gain.value = 0;
+
+  c.input.connect(c.warmIn);
+  c.input.connect(c.send);
+  c.send.connect(c.reverb);
+  c.reverb.connect(c.warmIn);
+  c.warmIn.connect(c.bypass);
+  c.warmIn.connect(c.shelf);
+  c.shelf.connect(c.lowpass);
+  c.lowpass.connect(c.shaper);
+  c.shaper.connect(c.warmOut);
+  c.bypass.connect(c.limiter);
+  c.warmOut.connect(c.limiter);
+  c.limiter.connect(c.master);
+  c.master.connect(ctx.destination);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = crackleBuffer(ctx);
+  noise.loop = true;
+  noise.connect(c.crackleTone);
+  c.crackleTone.connect(c.crackle);
+  c.crackle.connect(c.warmIn);
+  noise.start();
+  return c;
+}
+
+// Strudel sends everything to one output node; plug that into the chain instead of the speakers.
+// (Checked before every play, in case Strudel made a new one.)
+function attachChain() {
+  if (!ready) return;
+  const ctx = strudel.getAudioContext();
+  if (!chain || chain.ctx !== ctx) chain = buildChain(ctx);
+  const out = strudel.getSuperdoughAudioController().output.destinationGain;
+  if (out && out !== attachedTo) {
+    out.disconnect();
+    out.connect(chain.input);
+    attachedTo = out;
+    applyEffects();
+  }
+}
+
+const glide = (param, value, time = 0.05) => {
+  const now = chain.ctx.currentTime;
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(value, now, time / 3);
+};
+
+let curveFor = null;
+function applyEffects() {
+  if (!chain) return;
+  glide(chain.send.gain, fx.reverb * 0.5);
+  const w = fx.warmth;
+  glide(chain.bypass.gain, w > 0 ? 0 : 1);
+  glide(chain.warmOut.gain, w > 0 ? 1 : 0);
+  glide(chain.lowpass.frequency, 14000 * (1300 / 14000) ** w);
+  glide(chain.shelf.gain, 3.5 * w);
+  const k = Math.round((1 + 0.9 * w) * 20) / 20; // a gentle tape-like rounding of the loudest peaks
+  if (curveFor !== k) {
+    curveFor = k;
+    const curve = new Float32Array(2049);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i / 1024) - 1;
+      curve[i] = Math.tanh(k * x) / k;
+    }
+    chain.shaper.curve = curve;
+  }
+  glide(chain.crackle.gain, playing ? fx.crackle * 0.45 : 0, 0.3);
+}
+
+// ---- the sleep timer ----
+const FADE = 60; // seconds of fading at the end
+let sleepAt = null; // performance.now() when the music stops
+let sleepMinutes = 0;
+let fading = false;
+
+function setSleep(minutes) {
+  sleepMinutes = minutes;
+  sleepAt = minutes ? performance.now() + minutes * 60000 : null;
+  if (fading) unfade();
+  showSleep();
+}
+function unfade() {
+  fading = false;
+  if (chain) glide(chain.master.gain, 1, 0.3);
+}
+function checkSleep() {
+  if (sleepAt == null) return;
+  const left = (sleepAt - performance.now()) / 1000;
+  if (left <= FADE && !fading && playing && chain) {
+    fading = true;
+    const now = chain.ctx.currentTime;
+    const g = chain.master.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(0, now + Math.max(0.5, left));
+  }
+  if (left <= 0) {
+    sleepAt = null;
+    if (playing) {
+      stop(false);
+      setStatus('Stopped · the sleep timer ran out');
+    }
+    fading = false;
+    if (chain) chain.master.gain.setTargetAtTime(1, chain.ctx.currentTime + 0.5, 0.1);
+  }
+  showSleep();
+}
+function showSleep() {
+  const minutes = sleepAt == null ? 0 : sleepMinutes;
+  for (const b of document.querySelectorAll('#sleep button')) b.setAttribute('aria-pressed', String(Number(b.dataset.minutes) === minutes));
+  const line = $('sleep-now');
+  if (sleepAt == null) { line.textContent = 'off'; return; }
+  const s = Math.max(0, Math.ceil((sleepAt - performance.now()) / 1000));
+  line.textContent = `${fading ? 'fading out' : 'fades out'} · ${Math.floor(s / 60)}:${pad(s % 60)} left`;
+}
+setInterval(checkSleep, 1000);
+for (const b of document.querySelectorAll('#sleep button')) {
+  b.addEventListener('click', () => setSleep(Number(b.dataset.minutes)));
+}
+showSleep();
+
+// ---- the mixer and sound swap panels ----
+
+const fxInputs = { reverb: $('reverb'), warmth: $('warmth'), crackle: $('crackle') };
+
+function renderMix() {
+  const box = $('mixer');
+  box.replaceChildren(...layers.map((name) => {
+    mix[name] ??= { level: 1, muted: false };
+    const row = document.createElement('div');
+    row.className = 'mix-row';
+    const id = `mix-${name}`;
+    const label = Object.assign(document.createElement('label'), { htmlFor: id, className: 'mix-name', textContent: name });
+    const slider = Object.assign(document.createElement('input'), { type: 'range', id, min: 0, max: 150, step: 5, value: Math.round(mix[name].level * 100) });
+    const value = Object.assign(document.createElement('span'), { className: 'mix-value' });
+    const mute = Object.assign(document.createElement('button'), { type: 'button', className: 'mute', textContent: 'mute' });
+    mute.setAttribute('aria-label', `mute ${name}`);
+    const show = () => {
+      const pct = Math.round(mix[name].level * 100);
+      value.textContent = `${pct}%`;
+      mute.setAttribute('aria-pressed', String(mix[name].muted));
+      mute.textContent = mix[name].muted ? 'muted' : 'mute';
+      row.classList.toggle('muted', mix[name].muted || pct === 0);
+      slider.setAttribute('aria-valuetext', `${pct} percent${mix[name].muted ? ', muted' : ''}`);
+    };
+    slider.addEventListener('input', () => { mix[name].level = Number(slider.value) / 100; show(); saveLink(); });
+    mute.addEventListener('click', () => { mix[name].muted = !mix[name].muted; show(); saveLink(); });
+    show();
+    row.append(label, slider, mute, value);
+    return row;
+  }));
+  $('mix-empty').hidden = layers.length > 0;
+  renderSwaps();
+}
+
+function renderSwaps() {
+  for (const name of SWAPPABLE) {
+    const menu = $(`${name}-sound`);
+    const control = menu.closest('.control');
+    control.hidden = !layers.includes(name);
+    menu.replaceChildren(
+      option('', 'as written'),
+      ...INSTRUMENTS.filter((i) => i.for === 'both' || i.for === name).map((i) => option(i.id, i.name)),
+    );
+    menu.value = swap[name]?.id ?? '';
+  }
+}
+
+async function chooseSound(name, id) {
+  const inst = INSTRUMENTS.find((i) => i.id === id) || null;
+  swap[name] = inst;
+  saveLink();
+  const line = $(`${name}-sound`).closest('.control').querySelector('.control-now');
+  if (!inst) { line.textContent = ''; return; }
+  if (loadedSets.has(inst.set)) { line.textContent = ''; return; }
+  if (!ready) return; // loaded once Strudel starts
+  line.textContent = 'loading…';
+  try {
+    await loadSoundSet(inst.set);
+    loadedSets.add(inst.set);
+    if (swap[name] === inst) line.textContent = '';
+    if (playing) updateTransport();
+    else setStatus('Ready');
+  } catch (err) {
+    console.error(err);
+    line.textContent = 'couldn’t load that sound';
+  }
+}
+for (const name of SWAPPABLE) $(`${name}-sound`).addEventListener('change', (e) => chooseSound(name, e.target.value));
+
+function showFx() {
+  for (const [name, input] of Object.entries(fxInputs)) {
+    input.value = String(Math.round(fx[name] * 100));
+    const pct = Math.round(fx[name] * 100);
+    $(`${name}-value`).textContent = pct === 0 ? 'off' : `${pct}%`;
+  }
+}
+for (const [name, input] of Object.entries(fxInputs)) {
+  input.addEventListener('input', () => {
+    fx[name] = Number(input.value) / 100;
+    showFx();
+    applyEffects();
+    saveLink();
+  });
+}
+showFx();
+
+// a new piece starts with its own layers, each at full volume and as written
+function resetMix(piece) {
+  for (const k of Object.keys(mix)) delete mix[k];
+  swap.melody = swap.chords = null;
+  layers = (piece.layers || []).slice();
+  renderMix();
+  for (const name of SWAPPABLE) $(`${name}-sound`).closest('.control').querySelector('.control-now').textContent = '';
+}
+
+$('mix-reset').addEventListener('click', () => {
+  for (const m of Object.values(mix)) Object.assign(m, { level: 1, muted: false });
+  swap.melody = swap.chords = null;
+  Object.assign(fx, { reverb: 0, warmth: 0, crackle: 0 });
+  renderMix();
+  showFx();
+  applyEffects();
+  saveLink();
+});
+
+// ---- the link: the address keeps the piece and every setting, so it can be saved or sent ----
+// e.g. #black-ice?tempo=110&theme=ice+rink&mix=drums.60&mute=bass&melody=harp&reverb=40
+
+function linkFor() {
+  const p = new URLSearchParams();
+  if (wanted.variety !== NORMAL) p.set('variety', VARIETY[wanted.variety].name.toLowerCase());
+  if (wanted.tempo !== 1) p.set('tempo', String(Math.round(wanted.tempo * 100)));
+  for (const name of ['theme', 'key', 'part']) if (wanted[name] != null) p.set(name, String(wanted[name]));
+  const levels = Object.entries(mix).filter(([, m]) => m.level !== 1).map(([n, m]) => `${n}.${Math.round(m.level * 100)}`);
+  if (levels.length) p.set('mix', levels.join(','));
+  const muted = Object.entries(mix).filter(([, m]) => m.muted).map(([n]) => n);
+  if (muted.length) p.set('mute', muted.join(','));
+  for (const name of SWAPPABLE) if (swap[name]) p.set(name, swap[name].id);
+  for (const name of Object.keys(fx)) if (fx[name]) p.set(name, String(Math.round(fx[name] * 100)));
+  const query = p.toString().replace(/%2C/g, ',');
+  return `#${current.id}${query ? `?${query}` : ''}`;
+}
+
+let saveTimer = null;
+function saveLink() {
+  if (!current) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => history.replaceState(null, '', linkFor()), 250);
+}
+
+function readLink(hash = location.hash) {
+  const [id, query = ''] = hash.replace(/^#/, '').split('?');
+  return { piece: pieces.find((p) => p.id === id), params: new URLSearchParams(query) };
+}
+
+// sets every control from a link's settings (anything it doesn't mention goes back to normal)
+function applyLink(params) {
+  const variety = VARIETY.findIndex((v) => v.name.toLowerCase() === (params.get('variety') || '').toLowerCase());
+  wanted.variety = variety === -1 ? NORMAL : variety;
+  const tempo = Number(params.get('tempo'));
+  wanted.tempo = Number.isFinite(tempo) && tempo ? clamp(Math.round(tempo / 5) * 5, 70, 130) / 100 : 1;
+  wanted.theme = params.get('theme') || null;
+  wanted.part = params.get('part') || null;
+  const key = params.has('key') ? Number(params.get('key')) : NaN;
+  wanted.key = Number.isInteger(key) && key >= -6 && key <= 5 ? key : null;
+  varietyInput.value = String(wanted.variety);
+  tempoInput.value = String(Math.round(wanted.tempo * 100));
+  showVariety();
+  showTempo();
+  if (setSpeed && writtenSpeed) setSpeed(writtenSpeed * wanted.tempo);
+  fillMenus();
+
+  for (const m of Object.values(mix)) Object.assign(m, { level: 1, muted: false });
+  for (const item of (params.get('mix') || '').split(',')) {
+    const [name, pct] = item.split('.');
+    if (mix[name] && Number.isFinite(Number(pct))) mix[name].level = clamp(Math.round(Number(pct) / 5) * 5, 0, 150) / 100;
+  }
+  for (const name of (params.get('mute') || '').split(',')) if (mix[name]) mix[name].muted = true;
+  renderMix();
+  for (const name of SWAPPABLE) {
+    const id = params.get(name);
+    if (id && layers.includes(name) && INSTRUMENTS.some((i) => i.id === id)) chooseSound(name, id);
+    else swap[name] = null;
+  }
+  renderSwaps();
+  for (const name of Object.keys(fx)) {
+    const pct = Number(params.get(name));
+    fx[name] = Number.isFinite(pct) ? clamp(Math.round(pct / 5) * 5, 0, 100) / 100 : 0;
+  }
+  showFx();
+  applyEffects();
+}
+
+$('share').addEventListener('click', async () => {
+  clearTimeout(saveTimer);
+  history.replaceState(null, '', linkFor());
+  const note = $('share-now');
+  try {
+    await navigator.clipboard.writeText(location.href);
+    note.textContent = 'link copied. Paste it anywhere to open this exact mix.';
+  } catch {
+    note.textContent = 'copy the address from the address bar: it has all your settings.';
+  }
+});
 
 // ---------- the moving score ----------
 // Notes appear at the red line on the right as they sound and drift left, like a piano roll
@@ -630,8 +1115,9 @@ async function main() {
   try {
     pieces = await (await fetch(PIECES_FILE, { cache: 'no-store' })).json();
     renderPicker();
-    const fromHash = pieces.find((p) => `#${p.id}` === location.hash);
-    await selectPiece(fromHash || pieces[0]);
+    const link = readLink();
+    await selectPiece(link.piece || pieces[0]);
+    if (link.piece) applyLink(link.params);
   } catch (err) {
     console.error(err);
     setStatus(`Couldn't read ${PIECES_FILE}: ${err.message || err}`, true);
@@ -645,8 +1131,10 @@ async function main() {
       audioContext: new AudioContext(),
       // play each note, and remember it for the drawing
       onSchedule: (hap, time, cps) => {
-        remember(hap, time, cps);
-        return strudel.webaudioOutput(hap, time, cps);
+        const note = shapeNote(hap, time); // the mixer and sound swap
+        if (!note) return;
+        remember(note, time, cps);
+        return strudel.webaudioOutput(note, time, cps);
       },
       onEvalError: (err) => {
         lastError = err;
@@ -655,6 +1143,9 @@ async function main() {
     });
     hookTempo(repl.scheduler);
     ready = true;
+    attachChain();
+    // sounds picked from a link before the audio could start
+    for (const name of SWAPPABLE) if (swap[name]) chooseSound(name, swap[name].id);
     toggleLabel.textContent = 'Play';
     if (await loadSoundsFor(current)) setStatus('Ready');
   } catch (err) {
@@ -663,9 +1154,12 @@ async function main() {
   }
 }
 
-window.addEventListener('hashchange', () => {
-  const piece = pieces.find((p) => `#${p.id}` === location.hash);
-  if (piece && piece !== current) selectPiece(piece, true);
+// a link pasted into the address bar of an open page
+window.addEventListener('hashchange', async () => {
+  const { piece, params } = readLink();
+  if (!piece) return;
+  if (piece !== current) await selectPiece(piece, true);
+  applyLink(params);
 });
 
 main();

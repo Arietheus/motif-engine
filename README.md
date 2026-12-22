@@ -29,6 +29,8 @@ The **Steer it** panel on the page changes the music while it plays. Changes wai
 - **Tempo** goes from 70% to 130%.
 - **Back to auto** resets all of it.
 
+Under it, **mix it** changes the sound right away: a volume and mute for each layer (melody, chords, bass, drums, or whatever the piece has), the melody or chords moved to another instrument, reverb, warmth and record crackle, and a sleep timer that fades out over the last minute. The page's address keeps every setting, so **copy a link to this mix** gives a friend exactly what you're hearing.
+
 ## Make your own piece
 
 Every piece is one [Strudel](https://strudel.cc) file in [`pieces`](pieces), and the Steer it panel picks up any piece that follows the same few conventions. [MAKING-A-PIECE.md](MAKING-A-PIECE.md) walks through it, starting from [`pieces/starter.js`](pieces/starter.js), a 60-line piece you can copy. If you make one, open a pull request, I'd like to hear it.

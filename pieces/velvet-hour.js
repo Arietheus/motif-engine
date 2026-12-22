@@ -161,6 +161,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -223,48 +226,48 @@ const nearby = (x) => x.orbit(4).room(.22).roomsize(2.5)
 const hall = (x) => x.orbit(5).room(.35).roomsize(4.5)
 
 // ---- the tune ----
-const cello = (g) => hall(dress(tune, 'cello')).velocity(swell(.85, .95)).attack(.02).clip(1).release(.35).gain(g)
-const flute = (g) => hall(dress(tune.add(note(12)), 'flute')).velocity(swell(.8, .9)).clip(.98).release(.3).gain(g)
+const cello = (g) => layer('melody', hall(dress(tune, 'cello')).velocity(swell(.85, .95)).attack(.02).clip(1).release(.35).gain(g))
+const flute = (g) => layer('melody', hall(dress(tune.add(note(12)), 'flute')).velocity(swell(.8, .9)).clip(.98).release(.3).gain(g))
 
 // ---- guitar ----
-const guitar = (shape, g) => nearby(dress(onChord(shape), 'nylon').apply(thumb)).lpf(2800).clip(1.6).release(.12)
-  .velocity(rand.range(.78, .92)).gain(g)
+const guitar = (shape, g) => layer('chords', nearby(dress(onChord(shape), 'nylon').apply(thumb)).lpf(2800).clip(1.6).release(.12)
+  .velocity(rand.range(.78, .92)).gain(g))
 // the anticipations: the next bar's chord, played on the last eighth of this one
-const ahead = (g) => nearby(dress(onChord(mini('~@7 [1,2,3,4]').mask(mini(anticipate)), harmony.early(1 / 8)),
-  'nylon', key.early(1 / 8)).apply(thumb)).lpf(2800).clip(1.4).release(.12).velocity(rand.range(.75, .85)).gain(g)
+const ahead = (g) => layer('chords', nearby(dress(onChord(mini('~@7 [1,2,3,4]').mask(mini(anticipate)), harmony.early(1 / 8)),
+  'nylon', key.early(1 / 8)).apply(thumb)).lpf(2800).clip(1.4).release(.12).velocity(rand.range(.75, .85)).gain(g))
 
 // ---- double bass ----
-const upright = (g) => nearby(stack(
+const upright = (g) => layer('bass', nearby(stack(
   dress(onChord(choice(bassLines, 4, .61), harmony, BASS), 'upright').apply(noRumble).clip(1).gain(g),
   dress(onChord(choice(pickups, 4, .83), harmony, BASS), 'upright').apply(noRumble).clip(1).gain(g * .55),
-)).release(.15).lpf(1800)
+)).release(.15).lpf(1800))
 
 // ---- drums ----
 // the cross-stick on the bossa clave, two bars long
-const clave = (g) => nearby(s('<[x ~ ~ x ~ ~ x ~] [~ ~ x ~ ~ x ~ ~]>').s('rim')).lpf(5000)
-  .velocity(rand.range(.75, .95)).gain(g)
+const clave = (g) => layer('drums', nearby(s('<[x ~ ~ x ~ ~ x ~] [~ ~ x ~ ~ x ~ ~]>').s('rim')).lpf(5000)
+  .velocity(rand.range(.75, .95)).gain(g))
 // shaker in sixteenths, leaning on the offbeats, a different take each time
-const shaker = (g) => nearby(s('shaker*16').n(irand(8))).velocity(mini('.55 .8 .65 .95').fast(4))
-  .mul(gain(rand.range(.85, 1))).hpf(1500).gain(g)
-const chick = (g) => nearby(s('~ chick ~ chick').s('chick')).velocity(rand.range(.8, 1)).gain(g)
-const brush = (g) => nearby(s('~ brush ~ [brush ~ ~ brush]').s('brush')).velocity(rand.range(.7, 1)).gain(g)
-const kick = (g) => nearby(stack(s('kick@3 ~ kick@3 ~').gain(g), s('~@3 kick ~@3 kick').gain(g * .45)).s('kick'))
-  .velocity(rand.range(.85, 1))
+const shaker = (g) => layer('drums', nearby(s('shaker*16').n(irand(8))).velocity(mini('.55 .8 .65 .95').fast(4))
+  .mul(gain(rand.range(.85, 1))).hpf(1500).gain(g))
+const chick = (g) => layer('drums', nearby(s('~ chick ~ chick').s('chick')).velocity(rand.range(.8, 1)).gain(g))
+const brush = (g) => layer('drums', nearby(s('~ brush ~ [brush ~ ~ brush]').s('brush')).velocity(rand.range(.7, 1)).gain(g))
+const kick = (g) => layer('drums', nearby(stack(s('kick@3 ~ kick@3 ~').gain(g), s('~@3 kick ~@3 kick').gain(g * .45)).s('kick'))
+  .velocity(rand.range(.85, 1)))
 
 // ---- piano, celesta, strings and choir ----
 // a felted piano: the soft piano with its brightness taken off
-const pianoAnswers = (g) => nearby(dress(onChord(choice(answers, 8, 1.37)).mask(mini(atEnds)), 'piano_soft'))
-  .lpf(1900).clip(1.6).release(.3).velocity(rand.range(.7, .85)).gain(g)
-const fluteAnswer = (g) => hall(dress(onChord(choice(fluteAnswers, 8, 2.41)).mask(mini(atEnds)), 'flute'))
-  .clip(1).release(.3).velocity(rand.range(.75, .85)).gain(g)
+const pianoAnswers = (g) => layer('chords', nearby(dress(onChord(choice(answers, 8, 1.37)).mask(mini(atEnds)), 'piano_soft'))
+  .lpf(1900).clip(1.6).release(.3).velocity(rand.range(.7, .85)).gain(g))
+const fluteAnswer = (g) => layer('melody', hall(dress(onChord(choice(fluteAnswers, 8, 2.41)).mask(mini(atEnds)), 'flute'))
+  .clip(1).release(.3).velocity(rand.range(.75, .85)).gain(g))
 // the celesta rings one note on every chord change, with an echo a dotted eighth later
-const celesta = (g) => dress(note(harmony.fmap(c => VOICE[c][8])), 'celesta')
+const celesta = (g) => layer('chords', dress(note(harmony.fmap(c => VOICE[c][8])), 'celesta')
   .orbit(6).room(.3).roomsize(3).delay(.35).delaytime(60 / 84 * .75).delayfeedback(.3)
-  .clip(1.5).release(.4).lpf(4500).gain(g)
-const violas = (g) => hall(dress(heldChord([1, 2, 3, 4]), 'viola')).attack(.25).clip(1.02).release(.8)
-  .lpf(3200).gain(g)
-const choir = (g) => hall(dress(heldChord([1, 3, 4]), 'choir')).attack(.5).clip(1.02).release(1)
-  .lpf(3000).gain(g)
+  .clip(1.5).release(.4).lpf(4500).gain(g))
+const violas = (g) => layer('pads', hall(dress(heldChord([1, 2, 3, 4]), 'viola')).attack(.25).clip(1.02).release(.8)
+  .lpf(3200).gain(g))
+const choir = (g) => layer('pads', hall(dress(heldChord([1, 3, 4]), 'choir')).attack(.5).clip(1.02).release(1)
+  .lpf(3000).gain(g))
 
 // ---- the four kinds of part ----
 const guitarPart = stack(

@@ -136,6 +136,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -178,8 +181,8 @@ const jump = (amount) => rand.fmap(r => {
 })
 const wild = (x, amount) => amount > 0
   ? x.add(note(jump(amount))).sometimesBy(amount * .5, y => y.ply(2)) : x
-const cowbell = (x, g, amount = CHAOS) => fold(wild(x, amount).add(note(key))).s('cowbell').clip(2).release(.05)
-  .velocity(rand.range(.75, 1)).room(.15).roomsize(2).gain(g)
+const cowbell = (x, g, amount = CHAOS) => layer('melody', fold(wild(x, amount).add(note(key))).s('cowbell').clip(2).release(.05)
+  .velocity(rand.range(.75, 1)).room(.15).roomsize(2).gain(g))
 // in a switch: the answer riff, or the riff an octave up (a touch quieter, so it doesn't sting).
 // Only riffs that stay at or below F5 go up an octave; the higher ones always use the answer.
 const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
@@ -194,16 +197,16 @@ const switchBell = every(4, 2, 4.4).pick([cowbell(answer, .5), upOrAnswer])
 const slide = rand.fmap(r => (r * 9.7) % 1 < SLIDES)
 const eight = (shapes, g) => {
   const notes = note(choice(shapes, 4, .87)).add(root.add(note(-12))).add(note(key))
-  return stack(
+  return layer('bass', stack(
     notes.s(slide.fmap(d => d ? 'subdrop' : 'sub')).gain(g),
     notes.s(slide.fmap(d => d ? 'dirtdrop' : 'dirt')).gain(g * .7),
-  ).clip(1).release(.06)
+  ).clip(1).release(.06))
 }
 
 // ---- the drone, pumping ----
 // it starts again softly on every kick and swells in between, like it's ducking under the kick
-const drone = (beats, g) => root.add(note(key)).s('reese').struct(mini(beats))
-  .attack(.12).clip(1).release(.1).gain(g)
+const drone = (beats, g) => layer('drone', root.add(note(key)).s('reese').struct(mini(beats))
+  .attack(.12).clip(1).release(.1).gain(g))
 
 // ---- drums ----
 const hats = (shapes, g) => s(choice(shapes, 1, 1.37)).gain(g).velocity(rand.range(.35, 1))
@@ -260,29 +263,29 @@ const breakDrums = mini('<0!7 1>').pick([s('~ hat ~ hat ~ hat ~ hat').gain(.3).v
 // (in the same order as PART_WEIGHTS)
 const dropPart = stack(
   cowbell(riff, .5),
-  ending(stack(eight(drop808, .6), dropDrums)),
+  ending(stack(eight(drop808, .6), layer('drums', dropDrums))),
   drone('x x x x', .13)
 )
 const switchPart = stack(
   switchBell,
-  ending(stack(eight(drop808, .6), switchDrums)),
+  ending(stack(eight(drop808, .6), layer('drums', switchDrums))),
   drone('x x x x', .15)
 )
 const rushPart = stack(
   cowbell(riff, .5, CHAOS * 2),
-  ending(stack(eight(rush808, .52), rushDrums)),
+  ending(stack(eight(rush808, .52), layer('drums', rushDrums))),
   drone('x x x x', .13)
 )
 const halfPart = stack(
   cowbell(riff, .5),
-  ending(stack(eight(half808, .6), halfDrums)),
+  ending(stack(eight(half808, .6), layer('drums', halfDrums))),
   drone('x ~ x ~', .18)
 )
 const breakPart = stack(
   cowbell(riff, .42, CHAOS / 2).lpf(2200),
   eight(break808, .5),
   drone('x x', .22),
-  breakDrums
+  layer('drums', breakDrums)
 )
 
 part.pick([dropPart, switchPart, rushPart, halfPart, breakPart]).mul(gain(VOLUME)).early(SEED * SET_BARS)

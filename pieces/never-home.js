@@ -98,6 +98,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -128,15 +131,15 @@ const piano = (x, sound) => x.add(note(key)).add(note(-.48)).s(sound)
   .velocity(rand.range(.75, 1)).release(.5).room(.6).roomsize(6)
 
 // melody, sometimes with a soft echo an octave up
-const melody = (pat, g, sound) => piano(pat, sound)
+const melody = (pat, g, sound) => layer('melody', piano(pat, sound)
   .someCyclesBy(.2, x => x.off(1/12, y => y.add(note(12)).velocity(.3)))
-  .clip(1.3).gain(g)
+  .clip(1.3).gain(g))
 
-const roll = (shapes, salt, sound) => piano(
-  n(every(4, shapes.length, salt).pick(shapes.map(s => mini(s)))).add(n(root)).scale('G2:major'), sound)
+const roll = (shapes, salt, sound) => layer('chords', piano(
+  n(every(4, shapes.length, salt).pick(shapes.map(s => mini(s)))).add(n(root)).scale('G2:major'), sound))
 
-const bass = (octaves, sound) => piano(n(root).scale(octaves ? 'G1:major' : 'G2:major')
-  .add(note(octaves ? "0,12" : "0")), sound)
+const bass = (octaves, sound) => layer('bass', piano(n(root).scale(octaves ? 'G1:major' : 'G2:major')
+  .add(note(octaves ? "0,12" : "0")), sound))
 
 const hush = stack(
   melody(tune, .55, PIANO.hush),

@@ -174,6 +174,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -221,8 +224,8 @@ const touch = (lo, hi) => signal(t => SWELL[((Math.floor(t) % 8) + 8) % 8] * acc
 const piano = (x, sound) => x.s(sound).room(.38).roomsize(5)
 
 // the right hand
-const melody = (sound, g) => piano(tune.add(note(tuneKey)), sound)
-  .velocity(touch(.92, 1)).clip(1.05).release(.35).gain(g)
+const melody = (sound, g) => layer('melody', piano(tune.add(note(tuneKey)), sound)
+  .velocity(touch(.92, 1)).clip(1.05).release(.35).gain(g))
 
 // the left hand: written out for themes that have it, else a pattern for bars 1-7 and one
 // chord on bar 8
@@ -230,15 +233,15 @@ const pattern = (shapes, salt, extra) => stack(
   onChord(choice(shapes, 4, salt)).mask('<1!7 0>'),
   onChord(mini(cadence.replace('[0,1,2]', '[0,1,2' + extra + ']'))).mask('<0!7 1>'),
 )
-const leftHand = (shapes, salt, sound, g, clip, extra = '') => piano(
+const leftHand = (shapes, salt, sound, g, clip, extra = '') => layer('chords', piano(
   which.pick(themes.map(t => (t.left ? note(mini(t.left)) : pattern(shapes, salt, extra))))
     .add(note(handKey)).apply(noRumble), sound)
-  .velocity(touch(.76, .86)).clip(clip).release(.3).gain(g)
+  .velocity(touch(.76, .86)).clip(clip).release(.3).gain(g))
 
 // octaves on the first and third beat, low in the bass (not under a written-out left hand)
-const octaveBass = (sound, g) => piano(which.pick(themes.map(t => (t.left ? silence
+const octaveBass = (sound, g) => layer('bass', piano(which.pick(themes.map(t => (t.left ? silence
   : onChord(mini('6@8 6@8')).mask('<1!7 0>')))).add(note(handKey)).apply(noRumble), sound)
-  .velocity(touch(.8, .9)).clip(1).release(.35).gain(g)
+  .velocity(touch(.8, .9)).clip(1).release(.35).gain(g))
 
 const dolce = stack(
   melody('piano_soft', .7),

@@ -102,6 +102,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -141,21 +144,21 @@ const whistle = (g) => dress(tune.add(note(-12)), 'whistle').clip(.95).release(.
 const bellTune = (g) => dress(tune, 'bells').clip(2).release(.4).gain(g)
 const keysTune = (g) => dress(tune.add(note(-12)), 'keys').clip(.6).release(.1).gain(g)
 
-const softSinger = every(8, 3, 5.21).pick([bellTune(.72), whistle(.6), keysTune(.55)])
-const busySinger = weighted([3, 2], 8, 5.21).pick([lead(.72), whistle(.62)])
+const softSinger = layer('melody', every(8, 3, 5.21).pick([bellTune(.72), whistle(.6), keysTune(.55)]))
+const busySinger = layer('melody', weighted([3, 2], 8, 5.21).pick([lead(.72), whistle(.62)]))
 
 // ---- chords, bass, sparkle ----
-const stabs = (rhythms, g) => dress(
+const stabs = (rhythms, g) => layer('chords', dress(
   n(choice(voicings, 4, .53)).add(n(root)).scale('C3:major'), 'keys')
-  .struct(choice(rhythms, 4, .29)).clip(.35).release(.05).gain(g)
+  .struct(choice(rhythms, 4, .29)).clip(.35).release(.05).gain(g))
 
-const bassline = (shapes, g) => dress(
+const bassline = (shapes, g) => layer('bass', dress(
   n(choice(shapes, 4, .87)).add(n(root)).scale('C2:major'), 'bass')
-  .clip(.6).release(.05).gain(g)
+  .clip(.6).release(.05).gain(g))
 
-const sparkle = dress(
+const sparkle = layer('chords', dress(
   n(choice(sparkles, 4, 1.37)).add(n(root)).scale('C5:major'), 'bells')
-  .degradeBy(.25).clip(1.5).release(.3).gain(.28)
+  .degradeBy(.25).clip(1.5).release(.3).gain(.28))
 
 // ---- drums ----
 // the last bar of every 8 is sometimes a fill
@@ -191,21 +194,21 @@ const bubble = stack(
   softSinger,
   stabs(softStabs, .32),
   bassline(softBass, .38),
-  bubbleDrums
+  layer('drums', bubbleDrums)
 )
 const bounce = stack(
   busySinger,
   stabs(busyStabs, .35),
   bassline(busyBass, .4),
-  bounceDrums
+  layer('drums', bounceDrums)
 )
 const shine = stack(
   busySinger,
-  bellTune(.32),
+  layer('melody', bellTune(.32)),
   sparkle,
   stabs(busyStabs, .35),
   bassline(busyBass, .42),
-  shineDrums
+  layer('drums', shineDrums)
 )
 
 energy.pick([bubble, bounce, shine]).mul(gain(VOLUME)).early(SEED * SET_BARS)

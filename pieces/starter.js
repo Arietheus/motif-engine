@@ -31,6 +31,8 @@ const dice = (k, salt) => {
 }
 // the page's Steer it panel talks to the piece through motifEngine; on strudel.cc it plays by itself
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// ...and its mixer through motifEngine.layer: each sound says which layer it's in (list them in pieces.json)
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
 const weighted = (weights, bars, salt, phrase) => {
@@ -51,13 +53,13 @@ const piano = (x, sound, g) => x.add(note(key)).s(sound).gain(g).room(.4).roomsi
 
 // ======== the parts, in the same order as PART_WEIGHTS ========
 const soft = stack(
-  piano(tune, 'piano_soft', .6),
-  piano(lows.add(note("0,7")).struct("x ~ x ~"), 'piano_soft', .45),
+  layer('melody', piano(tune, 'piano_soft', .6)),
+  layer('chords', piano(lows.add(note("0,7")).struct("x ~ x ~"), 'piano_soft', .45)),
 ).lpf(2200)
 
 const full = stack(
-  piano(tune.add(note("0,-12")), 'piano_loud', .55),
-  piano(note("[0,12] 7 [0,12] 7").add(lows), 'piano', .5),
+  layer('melody', piano(tune.add(note("0,-12")), 'piano_loud', .55)),
+  layer('chords', piano(note("[0,12] 7 [0,12] 7").add(lows), 'piano', .5)),
 )
 
 section.pick([soft, full]).early(SEED * 8)

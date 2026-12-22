@@ -13,7 +13,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="topbar">
@@ -82,6 +82,64 @@
       </aside>
     </div>
 
+    <section class="controls mixit" aria-labelledby="mixit-title">
+      <div class="controls-head">
+        <h2 class="label" id="mixit-title">mix it</h2>
+        <button id="mix-reset" class="text-button">reset the mix</button>
+      </div>
+      <div class="mixit-grid">
+        <div class="mixit-col">
+          <p class="label">levels</p>
+          <div class="mixer" id="mixer"></div>
+          <p class="control-now" id="mix-empty" hidden>nothing to mix in this piece</p>
+        </div>
+        <div class="mixit-col">
+          <p class="label">sounds</p>
+          <div class="control">
+            <label class="label" for="melody-sound">melody on</label>
+            <div class="select-wrap"><select id="melody-sound"></select></div>
+            <p class="control-now"></p>
+          </div>
+          <div class="control">
+            <label class="label" for="chords-sound">chords on</label>
+            <div class="select-wrap"><select id="chords-sound"></select></div>
+            <p class="control-now"></p>
+          </div>
+        </div>
+        <div class="mixit-col">
+          <p class="label">effects</p>
+          <div class="control control-wide">
+            <label class="label" for="reverb">reverb</label>
+            <input type="range" id="reverb" min="0" max="100" step="5" value="0">
+            <p class="control-now" id="reverb-value"></p>
+          </div>
+          <div class="control control-wide">
+            <label class="label" for="warmth">warmth</label>
+            <input type="range" id="warmth" min="0" max="100" step="5" value="0">
+            <p class="control-now" id="warmth-value"></p>
+          </div>
+          <div class="control control-wide">
+            <label class="label" for="crackle">crackle</label>
+            <input type="range" id="crackle" min="0" max="100" step="5" value="0">
+            <p class="control-now" id="crackle-value"></p>
+          </div>
+        </div>
+        <div class="mixit-col">
+          <p class="label" id="sleep-title">sleep timer</p>
+          <div class="sleep" id="sleep" role="group" aria-labelledby="sleep-title">
+            <button type="button" data-minutes="0">off</button>
+            <button type="button" data-minutes="15">15 min</button>
+            <button type="button" data-minutes="30">30 min</button>
+            <button type="button" data-minutes="60">60 min</button>
+          </div>
+          <p class="control-now" id="sleep-now"></p>
+          <p class="label share-label">share</p>
+          <button id="share" class="text-button">copy a link to this mix</button>
+          <p class="control-now" id="share-now">the link keeps the piece and every setting</p>
+        </div>
+      </div>
+    </section>
+
     <section class="score-wrap" aria-hidden="true">
       <canvas id="score"></canvas>
     </section>
@@ -106,6 +164,6 @@
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

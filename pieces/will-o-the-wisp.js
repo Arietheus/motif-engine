@@ -128,6 +128,9 @@ const dice = (k, salt) => {
 // The page's controls (how much it varies, and holding a theme, key or part) reach the piece
 // through motifEngine. Without the page, e.g. pasted into strudel.cc, it just plays by itself.
 const steer = globalThis.motifEngine ?? { block: (k, bars) => Math.floor(k / bars), lock: (name, x) => x }
+// The page's mixer reaches the piece through motifEngine too: layer('drums', x) tells it which
+// layer a sound is in, so it can be turned up or down, muted or played on another instrument.
+const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 // phrase: the fewest bars a choice may last when the page asks for lots of variety
 const every = (bars, n, salt, phrase = 1) => signal(t => Math.floor(t)).segment(1)
   .fmap(k => Math.floor(dice(steer.block(k, bars, phrase), salt) * n))
@@ -171,26 +174,26 @@ const glade = (x) => x.orbit(1).room(.3).roomsize(4)
 const hall = (x) => x.orbit(2).room(.55).roomsize(7)
 
 // ---- the tune ----
-const celestaTune = (g) => glade(dress(tune, 'celesta')).clip(2).release(.5).gain(g)
-  .delay(.22).delaytime(.625).delayfeedback(.35)
-const harpTune = (g) => glade(dress(tune, 'harp')).clip(3).release(.6).gain(g)
-const choirTune = (g) => hall(dress(tune.add(note(-12)), 'choir')).clip(1.05).release(.4).gain(g)
+const celestaTune = (g) => layer('melody', glade(dress(tune, 'celesta')).clip(2).release(.5).gain(g)
+  .delay(.22).delaytime(.625).delayfeedback(.35))
+const harpTune = (g) => layer('melody', glade(dress(tune, 'harp')).clip(3).release(.6).gain(g))
+const choirTune = (g) => layer('melody', hall(dress(tune.add(note(-12)), 'choir')).clip(1.05).release(.4).gain(g))
 const softSinger = weighted([3, 2], 8, 5.21).pick([celestaTune(.62), harpTune(.62)])
 
 // ---- strings, choir and sparkle ----
-const guitar = (g) => glade(dress(onChord(choice(picking, 4, .53)), 'guitar')).clip(4).release(.5).gain(g)
-const harpRoll = (g) => glade(dress(onChord(choice(rolls, 4, .29)), 'harp'))
-  .clip(80).release(.6).gain(g)
-const harpRipple = (g) => glade(dress(onChord(choice(ripples, 4, 1.37)), 'harp')).clip(8).release(.5).gain(g)
-const harpSweep = (g) => glade(dress(onChord(mini(sweep)), 'harp')).clip(16).release(.6)
-  .gain(g)
-const choirPad = (shape, g) => hall(dress(onChord(mini(shape)), 'choir')).attack(.5).clip(1.02).release(1.2).gain(g)
-const pedal = (g) => hall(dress(note('g2').slow(2), 'bowed')).attack(.6).clip(1).release(1.5).gain(g)
-const lowStrings = (g) => hall(dress(onChord(mini('0')), 'bowed')).attack(.4).clip(1.02).release(1).gain(g)
+const guitar = (g) => layer('chords', glade(dress(onChord(choice(picking, 4, .53)), 'guitar')).clip(4).release(.5).gain(g))
+const harpRoll = (g) => layer('chords', glade(dress(onChord(choice(rolls, 4, .29)), 'harp'))
+  .clip(80).release(.6).gain(g))
+const harpRipple = (g) => layer('chords', glade(dress(onChord(choice(ripples, 4, 1.37)), 'harp')).clip(8).release(.5).gain(g))
+const harpSweep = (g) => layer('chords', glade(dress(onChord(mini(sweep)), 'harp')).clip(16).release(.6)
+  .gain(g))
+const choirPad = (shape, g) => layer('choir', hall(dress(onChord(mini(shape)), 'choir')).attack(.5).clip(1.02).release(1.2).gain(g))
+const pedal = (g) => layer('bass', hall(dress(note('g2').slow(2), 'bowed')).attack(.6).clip(1).release(1.5).gain(g))
+const lowStrings = (g) => layer('bass', hall(dress(onChord(mini('0')), 'bowed')).attack(.4).clip(1.02).release(1).gain(g))
 // in the quiet parts: a held low G under the themes that allow it, else the chord roots
 const lowNote = (g) => which.pick(themes.map(t => t.pedal ? pedal(g) : lowStrings(g * .85)))
-const sparkle = (g) => glade(dress(onChord(choice(sparkles, 4, 2.11)), 'celesta')).degradeBy(.35)
-  .clip(2).release(.4).gain(g)
+const sparkle = (g) => layer('chords', glade(dress(onChord(choice(sparkles, 4, 2.11)), 'celesta')).degradeBy(.35)
+  .clip(2).release(.4).gain(g))
 
 // ---- the four kinds of part ----
 const dusk = stack(
