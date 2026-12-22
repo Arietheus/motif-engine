@@ -31,6 +31,8 @@ The **Steer it** panel on the page changes the music while it plays. Changes wai
 
 Under it, **mix it** changes the sound right away: a volume and mute for each layer (melody, chords, bass, drums, or whatever the piece has), the melody or chords moved to another instrument, reverb, warmth and record crackle, and a sleep timer that fades out over the last minute. The page's address keeps every setting, so **copy a link to this mix** gives a friend exactly what you're hearing.
 
+**Export it** saves the piece as a file, as long as you want it: pick a length (up to 3 hours) and mp3 or wav, and it renders that much with your current steering and mix, usually several times faster than real time. A 30-minute mp3 is about 43 MB. The music pauses while it renders, and the file fades out over its last few seconds. Every export is a new stream, like pressing Play. Wav is lossless but big (about 10 MB a minute), so it goes up to an hour. Phones get shorter limits (2 hours of mp3, 20 minutes of wav) because they have less room for a big file.
+
 ## Make your own piece
 
 Every piece is one [Strudel](https://strudel.cc) file in [`pieces`](pieces), and the Steer it panel picks up any piece that follows the same few conventions. [MAKING-A-PIECE.md](MAKING-A-PIECE.md) walks through it, starting from [`pieces/starter.js`](pieces/starter.js), a 60-line piece you can copy. If you make one, open a pull request, I'd like to hear it.
@@ -53,11 +55,13 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 ## Where things are
 
-`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` and `winter` (velvet hour's and snow globe's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`. `server.js` is the little server behind `npm start`.
+`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` and `winter` (velvet hour's and snow globe's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`, plus `export-worker.js`, which writes the exported files. `server.js` is the little server behind `npm start`.
 
 ## Credits and licenses
 
 **[Strudel](https://strudel.cc)** runs the music. It's © 2022 Strudel contributors, free software under the GNU AGPL-3.0, with source at <https://codeberg.org/uzu/strudel>. Its unchanged browser bundle (`@strudel/web` 1.4.0) is in `vendor/strudel` with its license.
+
+**mp3 export** uses [lamejs](https://github.com/zhuker/lamejs) 1.2.1, a JavaScript port of [LAME](https://lame.sourceforge.io), under the GNU LGPL-3.0. Its unchanged `lame.min.js` from npm is in `vendor/lamejs` with its license, and the page only loads it when you export an mp3.
 
 **The piano** is the [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, a Yamaha C5, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), taken from the [sfzinstruments copy](https://github.com/sfzinstruments/SalamanderGrandPiano). It's cut down to 3 of its 16 loudness layers, each note shortened to 7 seconds with a fade and converted to MP3. Details in [`samples/salamander/README.md`](samples/salamander/README.md).
 

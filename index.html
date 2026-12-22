@@ -13,7 +13,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header class="topbar">
@@ -140,6 +140,46 @@
       </div>
     </section>
 
+    <section class="controls exportit" aria-labelledby="export-title">
+      <div class="controls-head">
+        <h2 class="label" id="export-title">export it</h2>
+      </div>
+      <div class="export-grid">
+        <div class="control">
+          <label class="label" for="export-minutes">length</label>
+          <div class="minutes">
+            <input type="number" id="export-minutes" min="1" max="180" step="any" value="30" inputmode="decimal">
+            <span>min</span>
+          </div>
+          <div class="sleep picks" id="export-picks" role="group" aria-label="quick lengths">
+            <button type="button" data-minutes="5">5 min</button>
+            <button type="button" data-minutes="15">15 min</button>
+            <button type="button" data-minutes="30">30 min</button>
+            <button type="button" data-minutes="60">1 hour</button>
+          </div>
+        </div>
+        <div class="control">
+          <label class="label" for="export-format">file</label>
+          <div class="select-wrap">
+            <select id="export-format">
+              <option value="mp3">mp3 · small</option>
+              <option value="wav">wav · lossless</option>
+            </select>
+          </div>
+          <p class="control-now" id="export-size"></p>
+        </div>
+        <div class="control export-go">
+          <div class="export-buttons">
+            <button id="export" class="export-button" disabled>export</button>
+            <button id="export-cancel" class="text-button" hidden>cancel</button>
+          </div>
+          <progress id="export-progress" max="1" value="0" hidden></progress>
+          <p class="control-now" id="export-now" role="status">uses the piece, steering and mix you have now. the music pauses while it renders</p>
+          <a id="export-file" class="export-file" hidden></a>
+        </div>
+      </div>
+    </section>
+
     <section class="score-wrap" aria-hidden="true">
       <canvas id="score"></canvas>
     </section>
@@ -155,6 +195,8 @@
       <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2: Community Edition</a>
       by Versilian Studios, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.
       Everything else is synthesised from scratch. Type: IBM Plex Mono, SIL Open Font License 1.1.
+      mp3 export: <a href="https://github.com/zhuker/lamejs" target="_blank" rel="noopener">lamejs</a>,
+      a JavaScript port of <a href="https://lame.sourceforge.io" target="_blank" rel="noopener">LAME</a>, GNU LGPL-3.0.
     </p>
     <p>
       motif-engine is free software under the
@@ -164,6 +206,6 @@
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "@strudel/web": "1.4.0"
+    "@strudel/web": "1.4.0",
+    "lamejs": "1.2.1"
   }
 }

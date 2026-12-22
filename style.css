@@ -327,6 +327,63 @@ h1 .subtitle::after { content: ')'; }
 .share-label { margin-top: 10px !important; }
 .mixit .text-button { align-self: flex-start; }
 
+/* export it: length, file type, the button and how far along it is */
+.exportit { margin-top: 40px; padding-top: 18px; border-top: 1px dotted var(--rule); }
+.export-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px clamp(24px, 3.5vw, 48px);
+  align-items: start;
+}
+.minutes { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.minutes input {
+  width: 6em;
+  padding: 5px 6px;
+  border: 1px solid var(--rule);
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.minutes input:hover { background: var(--marker); }
+.minutes input:invalid { border-bottom-color: #d0302a; }
+.picks { margin-top: 6px; }
+.export-buttons { display: flex; align-items: baseline; gap: 18px; }
+.export-button {
+  align-self: flex-start;
+  padding: 5px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--accent);
+}
+.export-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--accent); }
+.export-button:disabled { cursor: default; opacity: .4; box-shadow: none; }
+.exportit progress {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  max-width: 28rem;
+  height: 8px;
+  margin-top: 8px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+}
+.exportit progress[hidden] { display: none; }
+.exportit progress::-webkit-progress-bar { background: transparent; }
+.exportit progress::-webkit-progress-value { background: var(--accent); }
+.exportit progress::-moz-progress-bar { background: var(--accent); }
+.export-file { align-self: flex-start; font-size: 13px; }
+.export-file[hidden] { display: none; }
+
 /* the moving score */
 .score-wrap {
   margin-top: 40px;
@@ -345,6 +402,8 @@ h1 .subtitle::after { content: ')'; }
 @media (max-width: 1000px) {
   .stage { grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem); }
   .mixit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .export-go { grid-column: 1 / -1; }
   .pieces { grid-column: 1 / -1; }
   .tracklist { display: flex; flex-wrap: wrap; gap: 0 18px; }
   .tracklist li { border: 0; }
@@ -354,4 +413,5 @@ h1 .subtitle::after { content: ')'; }
 @media (max-width: 680px) {
   .stage { grid-template-columns: minmax(0, 1fr); }
   .mixit-grid { grid-template-columns: minmax(0, 1fr); }
+  .export-grid { grid-template-columns: minmax(0, 1fr); }
 }

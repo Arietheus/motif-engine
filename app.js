@@ -25,6 +25,8 @@ let busy = false; // loading sounds
 let lastError = null;
 let startedAt = 0;
 let timer = null;
+let liveCtx = null; // the audio context you hear (an export renders in others of its own)
+let exporting = null; // the export being made, if one is
 
 function setStatus(text, isError = false) {
   statusLine.textContent = text;
@@ -125,7 +127,7 @@ function loadSoundSet(name) {
       await strudel.samples(map, base);
       // Load every file up front so the first notes aren't late or missing.
       const urls = Object.values(map).flatMap((files) => Object.values(files).map((file) => base + file));
-      const ctx = strudel.getAudioContext();
+      const ctx = liveCtx ?? strudel.getAudioContext();
       let done = 0;
       await Promise.all(
         urls.map((url) =>
@@ -154,12 +156,12 @@ async function loadSoundsFor(piece) {
     return false;
   } finally {
     busy = false;
-    toggleButton.disabled = false;
+    toggleButton.disabled = !!exporting;
   }
 }
 
 async function play() {
-  if (!ready || !current || busy) return;
+  if (!ready || !current || busy || exporting) return;
   const piece = current;
   if (!(await loadSoundsFor(piece))) return stop(false);
   if (piece !== current) return; // another piece was picked while loading
@@ -244,6 +246,7 @@ let barControls = new Map(); // bar number -> the controls as they were when tha
 let lastBar = null;
 
 function controlsAt(k) {
+  if (exportControls) return exportControls(k);
   const known = barControls.get(k);
   if (known) return known;
   if (lastBar != null) {
@@ -532,23 +535,26 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // Playing it twice only makes it louder and phasey, so the second one is dropped.
 const swappedNotes = new Map(); // "time|sound|note" -> time
 
+// the settings shapeNote goes by: the panel's own, or the ones an export took when it started
+const liveShaping = { mix, swap, seen: swappedNotes };
+
 // returns the note as it should sound, or null when its layer is muted
-function shapeNote(hap, time) {
+function shapeNote(hap, time, st = liveShaping) {
   const v = hap.value;
   if (!v || typeof v !== 'object' || v.layer == null) return hap;
   const name = v.layer;
-  const m = mix[name];
+  const m = st.mix[name];
   if (m && (m.muted || m.level === 0)) return null;
   const out = { ...v };
   delete out.layer;
   if (m && m.level !== 1) out.velocity = (out.velocity ?? 1) * m.level;
-  const inst = swap[name];
+  const inst = st.swap[name];
   if (inst && loadedSets.has(inst.set)) {
     swapSound(out, inst);
     const key = `${time.toFixed(3)}|${out.s}|${out.note}`;
-    if (swappedNotes.has(key)) return null;
-    swappedNotes.set(key, time);
-    if (swappedNotes.size > 400) for (const [k, t] of swappedNotes) if (t < time - 2) swappedNotes.delete(k);
+    if (st.seen.has(key)) return null;
+    st.seen.set(key, time);
+    if (st.seen.size > 400) for (const [k, t] of st.seen) if (t < time - 2) st.seen.delete(k);
   }
   return hap.withValue(() => out);
 }
@@ -578,10 +584,18 @@ function swapSound(v, inst) {
 let chain = null; // the nodes, made once the audio starts
 let attachedTo = null; // Strudel's output node that's wired into the chain
 
-function impulse(ctx, seconds = 3.2) {
-  const rate = ctx.sampleRate;
+// The reverb's echo and the crackle are made once and shared, so the pieces of an export
+// (each rendered on its own) all sound the same where they join.
+const madeBuffers = new Map();
+function shared(name, rate, make) {
+  const key = `${name}@${rate}`;
+  if (!madeBuffers.has(key)) madeBuffers.set(key, make(rate));
+  return madeBuffers.get(key);
+}
+
+function impulse(rate, seconds = 3.2) {
   const length = Math.floor(rate * seconds);
-  const buffer = ctx.createBuffer(2, length, rate);
+  const buffer = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: rate });
   for (let ch = 0; ch < 2; ch++) {
     const data = buffer.getChannelData(ch);
     let smooth = 0;
@@ -595,10 +609,10 @@ function impulse(ctx, seconds = 3.2) {
   return buffer;
 }
 
-function crackleBuffer(ctx, seconds = 7) {
-  const rate = ctx.sampleRate;
+const CRACKLE_SECONDS = 7;
+function crackleBuffer(rate, seconds = CRACKLE_SECONDS) {
   const length = Math.floor(rate * seconds);
-  const buffer = ctx.createBuffer(1, length, rate);
+  const buffer = new AudioBuffer({ numberOfChannels: 1, length, sampleRate: rate });
   const data = buffer.getChannelData(0);
   for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * 0.006; // surface hiss
   const pop = (at, size, width) => {
@@ -610,7 +624,8 @@ function crackleBuffer(ctx, seconds = 7) {
   return buffer;
 }
 
-function buildChain(ctx) {
+// crackleAt: where in its loop the crackle starts (an export's later pieces pick up where it was)
+function buildChain(ctx, crackleAt = 0) {
   const node = (make, settings = {}) => Object.assign(make, settings);
   const c = {
     ctx,
@@ -628,7 +643,7 @@ function buildChain(ctx) {
     limiter: ctx.createDynamicsCompressor(),
     master: ctx.createGain(),
   };
-  c.reverb.buffer = impulse(ctx);
+  c.reverb.buffer = shared('impulse', ctx.sampleRate, impulse);
   c.shelf.frequency.value = 250;
   c.lowpass.Q.value = 0;
   c.crackleTone.frequency.value = 600;
@@ -657,12 +672,13 @@ function buildChain(ctx) {
   c.master.connect(ctx.destination);
 
   const noise = ctx.createBufferSource();
-  noise.buffer = crackleBuffer(ctx);
+  noise.buffer = shared('crackle', ctx.sampleRate, crackleBuffer);
   noise.loop = true;
   noise.connect(c.crackleTone);
   c.crackleTone.connect(c.crackle);
   c.crackle.connect(c.warmIn);
-  noise.start();
+  noise.start(0, crackleAt % CRACKLE_SECONDS);
+  c.noise = noise;
   return c;
 }
 
@@ -687,26 +703,29 @@ const glide = (param, value, time = 0.05) => {
   param.setTargetAtTime(value, now, time / 3);
 };
 
-let curveFor = null;
 function applyEffects() {
-  if (!chain) return;
-  glide(chain.send.gain, fx.reverb * 0.5);
-  const w = fx.warmth;
-  glide(chain.bypass.gain, w > 0 ? 0 : 1);
-  glide(chain.warmOut.gain, w > 0 ? 1 : 0);
-  glide(chain.lowpass.frequency, 14000 * (1300 / 14000) ** w);
-  glide(chain.shelf.gain, 3.5 * w);
+  if (chain) setEffects(chain, fx, playing, glide);
+}
+
+// sets a chain's effects to f; set(param, value[, time]) moves a knob (gliding, or at once)
+function setEffects(c, f, crackleOn, set) {
+  set(c.send.gain, f.reverb * 0.5);
+  const w = f.warmth;
+  set(c.bypass.gain, w > 0 ? 0 : 1);
+  set(c.warmOut.gain, w > 0 ? 1 : 0);
+  set(c.lowpass.frequency, 14000 * (1300 / 14000) ** w);
+  set(c.shelf.gain, 3.5 * w);
   const k = Math.round((1 + 0.9 * w) * 20) / 20; // a gentle tape-like rounding of the loudest peaks
-  if (curveFor !== k) {
-    curveFor = k;
+  if (c.curveFor !== k) {
+    c.curveFor = k;
     const curve = new Float32Array(2049);
     for (let i = 0; i < curve.length; i++) {
       const x = (i / 1024) - 1;
       curve[i] = Math.tanh(k * x) / k;
     }
-    chain.shaper.curve = curve;
+    c.shaper.curve = curve;
   }
-  glide(chain.crackle.gain, playing ? fx.crackle * 0.45 : 0, 0.3);
+  set(c.crackle.gain, crackleOn ? f.crackle * 0.45 : 0, 0.3);
 }
 
 // ---- the sleep timer ----
@@ -946,6 +965,468 @@ $('share').addEventListener('click', async () => {
   }
 });
 
+// ---------- export it: the piece as a file, as long as you like ----------
+// The page plays the piece again into "offline" audio contexts, which render as fast as the
+// computer can instead of in real time, a minute of the file at a time. Each minute goes to a
+// worker (export-worker.js) that turns it into mp3 or wav while the next minute renders, and
+// the finished parts are kept as a Blob, which the browser can hold on disk. So a long export
+// never holds more than a minute or two of raw sound at once.
+// Every minute is rendered with a run-up: the notes from the seconds before it, so notes and
+// echoes that started earlier are still ringing as it begins. The minutes overlap by a tenth
+// of a second and cross-fade there, so the joins can't be heard.
+
+const EXPORT_CROSSFADE = 0.1; // seconds two rendered minutes overlap
+const EXPORT_SLICE = 2; // seconds of notes handed to the renderer at a time, so it never holds too many
+const EXPORT_LOOKBACK = 40; // how far back to look for notes still ringing (the longest is about 30 s)
+const EXPORT_FADE = 6; // seconds the file fades out over at its end
+const MP3_KBPS = 192;
+// A phone has less room for a big file than a computer, so it gets shorter limits.
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const EXPORT_CHUNK = PHONE ? 30 : 60; // seconds of the file rendered at a time
+// Each offline context renders on a thread of its own, so a few minutes render side by side
+// (fewer on a phone or a small computer, which have less memory).
+const EXPORT_AT_ONCE = Math.max(1, Math.min(PHONE || (navigator.deviceMemory ?? 8) <= 2 ? 2 : 3, (navigator.hardwareConcurrency || 2) - 1));
+const FORMATS = {
+  mp3: { type: 'audio/mpeg', max: PHONE ? 120 : 180, bytesPerMinute: () => (MP3_KBPS * 1000 / 8) * 60 },
+  wav: { type: 'audio/wav', max: PHONE ? 20 : 60, bytesPerMinute: (rate) => rate * 4 * 60 },
+};
+
+let exportControls = null; // while an export reads the piece: the steering it took when it started
+let exportUrl = null;
+
+const exportInput = $('export-minutes');
+const exportFormat = $('export-format');
+const exportButton = $('export');
+const exportCancel = $('export-cancel');
+const exportNow = $('export-now');
+const exportProgress = $('export-progress');
+const exportFile = $('export-file');
+
+const megabytes = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(0.1, bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`);
+const clockOf = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(Math.floor(s % 60))}` : `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`);
+
+function exportMinutes() {
+  const n = Number(exportInput.value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// the size line, the limits and whether the button can be pressed
+function showExport() {
+  const format = FORMATS[exportFormat.value];
+  exportInput.max = String(format.max);
+  const minutes = exportMinutes();
+  const ok = minutes >= 1 && minutes <= format.max;
+  const rate = liveCtx?.sampleRate ?? 48000;
+  $('export-size').textContent = !ok
+    ? (minutes > format.max ? `${exportFormat.value} goes up to ${format.max} minutes here` : 'at least 1 minute')
+    : `about ${megabytes(format.bytesPerMinute(rate) * minutes)}`;
+  exportInput.setCustomValidity(ok ? '' : 'out of range');
+  for (const b of document.querySelectorAll('#export-picks button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.minutes) === minutes));
+    b.disabled = !!exporting;
+  }
+  exportButton.disabled = !ready || !ok || !!exporting;
+  exportInput.disabled = exportFormat.disabled = !!exporting;
+}
+exportInput.addEventListener('input', showExport);
+exportFormat.addEventListener('change', showExport);
+for (const b of document.querySelectorAll('#export-picks button')) {
+  b.addEventListener('click', () => { exportInput.value = b.dataset.minutes; showExport(); });
+}
+showExport();
+
+// The piece's code, read again but not played: its tempo is caught instead of set.
+async function readPattern(code) {
+  let cps = 0.5;
+  const unpure = (x) => (x && x._Pattern ? x.__pure : x);
+  const names = ['setcps', 'setCps', 'setcpm', 'setCpm'];
+  const kept = names.map((n) => globalThis[n]);
+  globalThis.setcps = globalThis.setCps = (x) => { cps = Number(unpure(x)); return strudel.silence; };
+  globalThis.setcpm = globalThis.setCpm = (x) => { cps = Number(unpure(x)) / 60; return strudel.silence; };
+  try {
+    const { output } = strudel.transpiler(code, { emitMiniLocations: false, emitWidgets: false });
+    const pattern = await Function(`"use strict";return (async ()=>{${output}})()`)();
+    if (!pattern || typeof pattern.queryArc !== 'function') throw new Error('the piece gave no music to export');
+    return { pattern, cps };
+  } finally {
+    names.forEach((n, i) => { globalThis[n] = kept[i]; });
+  }
+}
+
+// The steering for an export, fixed when it starts, so later bars and earlier ones agree
+// however the renderer reads them (and turning a knob meanwhile doesn't change the file).
+function fixedControls(w) {
+  let freeze = null;
+  return (k) => {
+    const c = { variety: w.variety, theme: w.theme, key: w.key, part: w.part };
+    if (w.variety === 0) c.freeze = freeze ??= { at: k, level: NORMAL };
+    return c;
+  };
+}
+
+// Superdough (Strudel's sound engine) plays into whichever audio context it's given, and closes
+// the one it leaves. The one you listen with must stay open, and one that's finished rendering
+// can't be closed, so it's told they're closed already. Switching also empties superdough's
+// pool of spare audio nodes, so it never hands one context a node from another.
+function useAudioContext(next) {
+  const leaving = strudel.getAudioContext();
+  Object.defineProperty(leaving, 'state', { configurable: true, get: () => 'closed' });
+  try {
+    strudel.setAudioContext(next);
+  } finally {
+    delete leaving.state;
+  }
+}
+
+// Strudel's own reverb (.room) makes its echo in the background. A render waits for it, so the
+// first notes of a minute aren't dry.
+let reverbsMade = []; // only those of renders still going: a finished render must be let go
+let reverbHooked = false;
+function hookReverbs() {
+  if (reverbHooked || typeof BaseAudioContext.prototype.createReverb !== 'function') return;
+  reverbHooked = true;
+  const make = BaseAudioContext.prototype.createReverb;
+  BaseAudioContext.prototype.createReverb = function (...args) {
+    const node = make.apply(this, args);
+    if (exporting) reverbsMade.push(node);
+    return node;
+  };
+}
+async function reverbsReady(ctx) {
+  for (let waited = 0; waited < 3000; waited += 10) {
+    if (reverbsMade.every((r) => r.context !== ctx || r.buffer)) return;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+// How long after it starts a note can still be heard, in seconds (a little more, never less).
+// seconds: how long the note is held (Strudel has already stretched it by its clip).
+function ringsFor(v, seconds) {
+  // a recording with no clip or release plays to its end: the longest here are about 7 s, a bit
+  // more pitched down. Anything else stops when it's let go, after its release.
+  let ring = v.clip == null && v.release == null && !v.loop ? Math.max(seconds, 8.5) : seconds + (v.release ?? 0) + 0.1;
+  if (v.room) ring += (v.roomsize ?? v.size ?? v.rsize ?? 2) + 0.5;
+  if (v.delay) ring += 2.5;
+  return ring;
+}
+
+// The notes for the part of the file from `from` to `to` (seconds), and those from before it
+// that are still ringing, in the order they start: [{ value, on (seconds), hap }]
+function notesFor(job, from, to) {
+  const { pattern, cps, shaping } = job;
+  const haps = pattern.queryArc(Math.max(0, from - EXPORT_LOOKBACK) * cps, to * cps, { _cps: cps });
+  const list = [];
+  for (const hap of haps) {
+    if (!hap.hasOnset()) continue;
+    const on = hap.whole.begin.valueOf() / cps;
+    if (on < to) list.push({ hap, on });
+  }
+  list.sort((a, b) => a.on - b.on);
+  shaping.seen = new Map(); // each part decides alone which doubled notes to drop, the same way every time
+  const notes = [];
+  for (const { hap, on } of list) {
+    const shaped = shapeNote(hap, on, shaping);
+    if (!shaped) continue;
+    shaped.ensureObjectValue?.();
+    const v = shaped.value;
+    const seconds = shaped.duration / cps;
+    if (on < from && on + ringsFor(v, seconds) <= from) continue;
+    notes.push({ value: v, on, seconds, cycle: hap.whole.begin.valueOf() });
+  }
+  return notes;
+}
+
+// Renders frames a to b of the file (plus the overlap after b) and returns them, or null if
+// the export was cancelled.
+// Only one render talks to superdough at a time (it has one "current" context).
+let turnTaken = Promise.resolve();
+function inTurn(fn) {
+  const run = turnTaken.then(fn);
+  turnTaken = run.catch(() => {});
+  return run;
+}
+
+// Strudel's few effects that run as AudioWorklets (crush, shape, distort and the like) make a
+// render much slower, and renders with them can't run side by side. So a minute is first
+// rendered without them; if one of its notes needed one, that minute (and every one after it)
+// is rendered again with them.
+function forgetReverbs(ctx) {
+  reverbsMade = reverbsMade.filter((r) => r.context !== ctx);
+}
+
+async function renderMinute(job, a, b, overlap, onProgress) {
+  if (!job.worklets) {
+    const part = await renderPart(job, a, b, overlap, onProgress, false);
+    if (!part || !part.errors) return part?.sound ?? null;
+    job.worklets = true;
+  }
+  const part = await renderPart(job, a, b, overlap, onProgress, true);
+  if (part) job.errors += part.errors;
+  return part?.sound ?? null;
+}
+
+async function renderPart(job, a, b, overlap, onProgress, worklets) {
+  const { rate } = job;
+  const from = a / rate;
+  const notes = notesFor(job, from, (b + overlap) / rate);
+  // the run-up: back to the earliest note still ringing, and long enough for the page's own
+  // reverb and limiter to settle
+  let start = a === 0 ? 0 : from - (job.fx.reverb ? 3.5 : 1);
+  if (a > 0 && notes.length) start = Math.min(start, notes[0].on);
+  const startFrame = Math.max(0, Math.floor(start * rate));
+  const ctx = new OfflineAudioContext(2, b + overlap - startFrame, rate);
+  try {
+    return await renderInto(ctx, job, notes, { a, b, overlap, startFrame, onProgress, worklets });
+  } finally {
+    forgetReverbs(ctx);
+  }
+}
+
+async function renderInto(ctx, job, notes, { a, b, overlap, startFrame, onProgress, worklets }) {
+  const { rate, cps } = job;
+  const startAt = startFrame / rate;
+  const length = ctx.length;
+  let errors = 0;
+  let controller = null;
+  await inTurn(async () => {
+    if (job.cancelled) return;
+    useAudioContext(ctx);
+    strudel.setSuperdoughAudioController(null);
+    controller = strudel.getSuperdoughAudioController();
+    await strudel.initAudio({ disableWorklets: !worklets });
+    const c = buildChain(ctx, startAt);
+    setEffects(c, job.fx, true, (param, value) => { param.value = value; });
+    // effects that are off are left out, so the render has less to do
+    if (!job.fx.reverb) c.send.disconnect();
+    if (!job.fx.warmth) c.warmIn.disconnect(c.shelf);
+    if (!job.fx.crackle) c.noise.stop();
+    const out = controller.output.destinationGain;
+    out.disconnect();
+    out.connect(c.input);
+  });
+
+  let i = 0;
+  const schedule = (until) => inTurn(async () => {
+    if (job.cancelled) return;
+    useAudioContext(ctx);
+    strudel.setSuperdoughAudioController(controller);
+    while (i < notes.length && notes[i].on - startAt < until) {
+      const n = notes[i++];
+      try {
+        await strudel.superdough({ ...n.value }, n.on - startAt, n.seconds, cps, n.cycle);
+      } catch (err) {
+        errors++;
+        if (worklets && job.errors + errors < 5) console.warn(err);
+      }
+    }
+  });
+  const seconds = length / rate;
+  const quantum = 128 / rate;
+  const pauseAt = (t) => {
+    const at = Math.ceil(t / quantum) * quantum;
+    return at > 0 && at < seconds - quantum ? ctx.suspend(at) : null;
+  };
+  const canPause = typeof ctx.suspend === 'function';
+  let next = EXPORT_SLICE;
+  if (job.cancelled) return null;
+  await schedule(canPause ? next : Infinity);
+  let pause = canPause ? pauseAt(next - 0.5) : null;
+  await reverbsReady(ctx);
+  const rendered = ctx.startRendering();
+  while (pause) {
+    await pause;
+    if (job.cancelled) return null; // left paused: it's dropped
+    onProgress(a, Math.max(0, startFrame + ctx.currentTime * rate - a));
+    await schedule(next + EXPORT_SLICE);
+    next += EXPORT_SLICE;
+    pause = pauseAt(next - 0.5);
+    await reverbsReady(ctx);
+    ctx.resume();
+  }
+  const buffer = await rendered;
+  if (job.cancelled) return null;
+  const at = a - startFrame;
+  return { errors, sound: [0, 1].map((ch) => buffer.getChannelData(ch).slice(at, at + (b - a) + overlap)) };
+}
+
+async function runExport() {
+  if (exporting || !ready) return;
+  const piece = current;
+  const format = exportFormat.value;
+  const minutes = exportMinutes();
+  const job = {
+    cancelled: false,
+    errors: 0,
+    fx: { ...fx },
+    shaping: { mix: Object.fromEntries(Object.entries(mix).map(([k, m]) => [k, { ...m }])), swap: { ...swap }, seen: new Map() },
+    wanted: { ...wanted },
+  };
+  exporting = job;
+  const wasPlaying = playing;
+  const liveController = strudel.getSuperdoughAudioController();
+  let worker = null;
+  let wakeLock = null;
+  let swapped = false;
+  const began = performance.now();
+  const say = (text) => { exportNow.textContent = text; };
+  if (exportUrl) { URL.revokeObjectURL(exportUrl); exportUrl = null; }
+  exportFile.hidden = true;
+  exportCancel.hidden = false;
+  exportProgress.hidden = false;
+  exportProgress.value = 0;
+  toggleButton.disabled = true;
+  showExport();
+  say('getting ready…');
+  window.addEventListener('beforeunload', holdPage);
+  try {
+    hookReverbs();
+    if (!(await loadSoundsFor(piece))) throw new Error('couldn’t load the sounds');
+    for (const inst of Object.values(job.shaping.swap)) {
+      if (inst) { await loadSoundSet(inst.set); loadedSets.add(inst.set); }
+    }
+    const res = await fetch(piece.file, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`couldn’t read ${piece.file} (${res.status})`);
+    const code = await res.text();
+    if (job.cancelled) return;
+    if (wasPlaying) stop(false);
+    exportControls = fixedControls(job.wanted);
+    const read = await readPattern(code);
+    job.pattern = read.pattern;
+    job.cps = read.cps * job.wanted.tempo;
+    job.rate = liveCtx.sampleRate;
+    const total = Math.round(minutes * 60 * job.rate);
+    const fadeFrames = Math.round(Math.min(EXPORT_FADE, minutes * 6) * job.rate);
+    const chunk = EXPORT_CHUNK * job.rate;
+    const overlap = Math.round(EXPORT_CROSSFADE * job.rate);
+
+    // the worker that writes the file
+    worker = new Worker('export-worker.js?v=1');
+    const files = [];
+    let waiting = null;
+    const ask = (message, transfer = []) => {
+      waiting = new Promise((resolve, reject) => {
+        worker.onmessage = ({ data }) => {
+          if (data.type === 'error') return reject(new Error(data.message));
+          if (data.parts.length) files.push(new Blob(data.parts));
+          resolve(data);
+        };
+        worker.onerror = (e) => reject(new Error(e.message || 'the file writer stopped'));
+      });
+      worker.postMessage(message, transfer);
+      return waiting;
+    };
+    await ask({ type: 'start', format, rate: job.rate, frames: total, kbps: MP3_KBPS });
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may sleep: fine on a computer */ }
+
+    let shown = 0;
+    const rendered = new Map(); // where each part starts -> how much of it is rendered
+    const progress = (a, frames) => {
+      rendered.set(a, frames);
+      const now = performance.now();
+      if (now - shown < 250) return;
+      shown = now;
+      let sum = 0;
+      for (const f of rendered.values()) sum += f;
+      const frame = Math.min(total, sum);
+      const done = Math.min(1, frame / total);
+      exportProgress.value = done;
+      const spent = (now - began) / 1000;
+      const left = done > 0.02 ? (spent / done) * (1 - done) : null;
+      say(`rendering ${clockOf(frame / job.rate)} of ${clockOf(total / job.rate)} · ${Math.floor(done * 100)}%${left != null ? ` · about ${left < 60 ? `${Math.max(5, Math.round(left / 5) * 5)} s` : `${Math.round(left / 60)} min`} left` : ''}`);
+    };
+
+    swapped = true;
+    const parts = [];
+    for (let a = 0; a < total; a += chunk) parts.push({ a, b: Math.min(a + chunk, total) });
+    const begin = (k) => {
+      const p = parts[k];
+      p.sound = renderMinute(job, p.a, p.b, p.b < total ? overlap : 0, progress);
+      p.sound.catch(() => { job.cancelled = true; }); // one fails: the others stop too
+    };
+    for (let k = 0; k < Math.min(EXPORT_AT_ONCE, parts.length); k++) begin(k);
+    let tail = null; // the overlap from the minute before, to cross-fade with
+    let peak = 0;
+    for (let k = 0; k < parts.length; k++) {
+      const { a, b } = parts[k];
+      const more = b < total ? overlap : 0;
+      const sound = await parts[k].sound;
+      parts[k].sound = null;
+      if (!sound) return;
+      progress(a, b - a);
+      if (k + EXPORT_AT_ONCE < parts.length) begin(k + EXPORT_AT_ONCE);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = sound[ch];
+        if (tail) for (let i = 0; i < overlap; i++) { const w = (i + 0.5) / overlap; data[i] = tail[ch][i] * (1 - w) + data[i] * w; }
+        // the fade at the very end of the file
+        for (let i = Math.max(0, total - fadeFrames - a); i < b - a; i++) {
+          const left = (total - a - i) / fadeFrames;
+          data[i] *= Math.sin((Math.PI / 2) * Math.min(1, left)) ** 2;
+        }
+        for (let i = 0; i < b - a; i++) { const x = Math.abs(data[i]); if (x > peak) peak = x; }
+      }
+      tail = more ? sound.map((d) => d.slice(b - a)) : null;
+      const [left, right] = sound; // handed over whole: the worker writes only the first b - a frames
+      await waiting; // the worker is still writing the minute before: one at a time
+      ask({ type: 'chunk', left, right, frames: b - a }, [left.buffer, right.buffer]);
+    }
+    await waiting;
+    await ask({ type: 'end' });
+    job.peak = peak;
+
+    const blob = new Blob(files, { type: FORMATS[format].type });
+    const name = `${piece.id}-${minutes % 60 === 0 && minutes >= 60 ? `${minutes / 60}-hour${minutes > 60 ? 's' : ''}` : `${minutes}-min`}.${format}`;
+    exportUrl = URL.createObjectURL(blob);
+    exportFile.href = exportUrl;
+    exportFile.download = name;
+    exportFile.textContent = `save ${name} · ${megabytes(blob.size)}`;
+    exportFile.hidden = false;
+    exportProgress.value = 1;
+    const took = (performance.now() - began) / 1000;
+    say(`done in ${clockOf(took)}${job.errors ? ` · ${job.errors} notes couldn’t be played` : ''}. if it didn’t download by itself, save it here:`);
+    window.motifEngine.lastExport = { name, size: blob.size, seconds: took, peak, errors: job.errors, url: exportUrl };
+    exportFile.click();
+  } catch (err) {
+    console.error(err);
+    job.failed = true;
+    job.cancelled = true; // stops any minute still rendering
+    say(`couldn’t export: ${err.message || err}`);
+    exportProgress.hidden = true;
+  } finally {
+    if (job.cancelled && !job.failed) {
+      say('cancelled');
+      exportProgress.hidden = true;
+    }
+    await turnTaken; // a render that's still talking to superdough finishes that first
+    if (swapped || strudel.getAudioContext() !== liveCtx) {
+      useAudioContext(liveCtx);
+      strudel.setSuperdoughAudioController(liveController);
+    }
+    exportControls = null;
+    barControls.clear();
+    lastBar = null;
+    reverbsMade = [];
+    worker?.terminate();
+    wakeLock?.release?.().catch(() => {});
+    window.removeEventListener('beforeunload', holdPage);
+    exporting = null;
+    exportCancel.hidden = true;
+    toggleButton.disabled = busy;
+    showExport();
+    if (wasPlaying && !playing) play(); // the music comes back (a new stream of it)
+  }
+}
+
+function holdPage(e) {
+  e.preventDefault();
+  e.returnValue = '';
+}
+
+exportButton.addEventListener('click', runExport);
+exportCancel.addEventListener('click', () => {
+  if (exporting) exporting.cancelled = true;
+  exportNow.textContent = 'cancelling…';
+});
+
 // ---------- the moving score ----------
 // Notes appear at the red line on the right as they sound and drift left, like a piano roll
 // laid over a staff. Bar lines move with them, and drum hits tick along the bottom.
@@ -1029,7 +1510,7 @@ function draw() {
   }
 
   if (ready) {
-    const now = strudel.getAudioContext().currentTime;
+    const now = (liveCtx ?? strudel.getAudioContext()).currentTime;
     const xOf = (t) => nowX - (now - t) * pxPerSec;
     notes = notes.filter((n) => now - n.time < SPAN + 4);
     hits = hits.filter((d) => now - d.time < SPAN + 1);
@@ -1125,10 +1606,11 @@ async function main() {
   }
   requestAnimationFrame(draw);
   try {
+    liveCtx = new AudioContext();
     const repl = await initStrudel({
       // Give Strudel its own audio context. Without this, @strudel/web 1.4.0 closes the
       // context it just made and nothing plays.
-      audioContext: new AudioContext(),
+      audioContext: liveCtx,
       // play each note, and remember it for the drawing
       onSchedule: (hap, time, cps) => {
         const note = shapeNote(hap, time); // the mixer and sound swap
@@ -1147,6 +1629,7 @@ async function main() {
     // sounds picked from a link before the audio could start
     for (const name of SWAPPABLE) if (swap[name]) chooseSound(name, swap[name].id);
     toggleLabel.textContent = 'Play';
+    showExport();
     if (await loadSoundsFor(current)) setStatus('Ready');
   } catch (err) {
     console.error(err);
