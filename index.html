@@ -13,7 +13,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <header class="topbar">
@@ -81,6 +81,38 @@
         <p class="controls-note">changes kick in on the next bar</p>
       </aside>
     </div>
+
+    <section class="controls yours" aria-labelledby="yours-title">
+      <div class="controls-head">
+        <h2 class="label" id="yours-title">make it yours</h2>
+      </div>
+      <div class="yours-grid">
+        <div class="yours-col">
+          <p class="label" id="motif-title">your motif</p>
+          <p class="control-now" id="motif-help">tap up to 8 notes. the rhythm you tap counts too. then press use it, and the piece builds its themes from your tune.</p>
+          <div class="keyboard" id="keyboard" role="group" aria-labelledby="motif-title"></div>
+          <p class="motif-notes" id="motif-notes" aria-live="polite"></p>
+          <div class="motif-buttons">
+            <button id="motif-use" class="export-button" disabled>use it</button>
+            <button id="motif-hear" class="text-button" disabled>hear it</button>
+            <button id="motif-clear" class="text-button" disabled>start over</button>
+            <button id="motif-off" class="text-button" hidden>stop using my motif</button>
+          </div>
+          <p class="control-now" id="motif-now" role="status"></p>
+        </div>
+        <div class="yours-col">
+          <p class="label" id="presets-title">presets</p>
+          <form class="preset-save" id="preset-form">
+            <label class="visually-hidden" for="preset-name">name for this setup</label>
+            <input type="text" id="preset-name" maxlength="40" autocomplete="off" placeholder="name this setup">
+            <button type="submit" class="export-button" id="preset-save">save</button>
+          </form>
+          <p class="control-now" id="preset-now">keeps the piece, the steering, the mix and your motif</p>
+          <ul class="presets" id="presets" aria-labelledby="presets-title"></ul>
+          <p class="controls-note" id="presets-note">saved in this browser only. to send one to someone, use copy a link in mix it.</p>
+        </div>
+      </div>
+    </section>
 
     <section class="controls mixit" aria-labelledby="mixit-title">
       <div class="controls-head">
@@ -207,6 +239,7 @@
 
   <!-- Strudel (@strudel/web), copied into vendor/strudel so the page works without npm -->
   <script src="vendor/strudel/index.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="your-motif.js?v=1"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

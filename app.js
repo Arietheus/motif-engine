@@ -27,6 +27,7 @@ let startedAt = 0;
 let timer = null;
 let liveCtx = null; // the audio context you hear (an export renders in others of its own)
 let exporting = null; // the export being made, if one is
+let seed = 0; // where the piece's endless stream starts (its SEED); kept when the piece is rebuilt
 
 function setStatus(text, isError = false) {
   statusLine.textContent = text;
@@ -137,6 +138,7 @@ function loadSoundSet(name) {
           }),
         ),
       );
+      loadedSets.add(name);
     })();
     soundSets[name].catch(() => delete soundSets[name]); // let a later try load it again
   }
@@ -160,7 +162,9 @@ async function loadSoundsFor(piece) {
   }
 }
 
-async function play() {
+// keep: the same piece again with the same stream, picking up where it is (after your motif
+// changes, so the new themes join in without starting over)
+async function play({ keep = false } = {}) {
   if (!ready || !current || busy || exporting) return;
   const piece = current;
   if (!(await loadSoundsFor(piece))) return stop(false);
@@ -173,15 +177,20 @@ async function play() {
     const res = await fetch(current.file, { cache: 'no-store' });
     if (!res.ok) throw new Error(`couldn't read ${current.file} (${res.status})`);
     const code = await res.text();
+    if (piece !== current) return;
     lastError = null;
-    offer = { ...readOffer(code, piece) };
-    fillMenus();
-    barControls.clear();
-    lastBar = null;
-    await strudel.evaluate(code);
+    if (!keep || !playing) {
+      offer = { ...readOffer(code, piece) };
+      fillMenus();
+      barControls.clear();
+      lastBar = null;
+      seed = Math.floor(Math.random() * 1000);
+    }
+    // the page picks the stream's start itself, so a rebuild can keep it
+    await strudel.evaluate(code.replace(/const SEED = Math\.floor\(Math\.random\(\) \* 1000\)/, `const SEED = ${seed}`));
     if (lastError) throw lastError;
+    if (!keep || !playing) startedAt = performance.now();
     playing = true;
-    startedAt = performance.now();
     updateTransport();
     applyEffects(); // the crackle starts with the music
   } catch (err) {
@@ -202,6 +211,7 @@ function stop(say = true) {
 }
 
 function updateTransport() {
+  showMotif();
   toggleButton.setAttribute('aria-pressed', String(playing));
   toggleLabel.textContent = playing ? 'Stop' : 'Play';
   reshuffleButton.disabled = !playing;
@@ -236,9 +246,11 @@ const VARIETY = [
 const NORMAL = 3;
 
 // what the controls are set to now (null = the piece decides)
-const wanted = { variety: NORMAL, theme: null, key: null, part: null, tempo: 1 };
+// motif: your own motif, as notes [{ midi, d }] (see your-motif.js), or null
+const wanted = { variety: NORMAL, theme: null, key: null, part: null, tempo: 1, motif: null };
 // what the piece can offer: theme names, part names, its own keys and its home key
-let offer = { themes: [], sets: [], parts: [], keys: [], home: 7, mode: 'major' };
+// (mine: how many themes the piece can make from your motif)
+let offer = { themes: [], sets: [], parts: [], keys: [], home: 7, mode: 'major', mine: 0 };
 // what's playing now, for the small lines under the menus
 const nowPlaying = { theme: null, key: null, part: null };
 
@@ -256,7 +268,7 @@ function controlsAt(k) {
     if (k < lastBar || k > lastBar + 64) { barControls.clear(); lastBar = null; }
   }
   const before = lastBar != null ? barControls.get(lastBar) : null;
-  const now = { variety: wanted.variety, theme: wanted.theme, key: wanted.key, part: wanted.part };
+  const now = { variety: wanted.variety, theme: wanted.theme, key: wanted.key, part: wanted.part, mine: wanted.motif != null };
   if (now.variety === 0) {
     // Still: keep using the choices of the last bar before it was turned on
     now.freeze = before?.freeze ?? { at: k, level: before ? before.variety : NORMAL };
@@ -281,18 +293,38 @@ function blockOf(k, every, phrase = 1) {
 function lock(name, auto, names) {
   if (names) learnNames(name, names);
   return strudel.signal((t) => Math.floor(t)).segment(1).fmap((k) => (value) => {
-    const want = controlsAt(k)[name];
+    const c = controlsAt(k);
+    const want = c[name];
     if (want != null) {
       const i = names ? names.indexOf(want) : want;
       if (i !== -1) value = i;
+    } else if (name === 'theme' && c.mine && names) {
+      // with your motif set, the themes made from it take the place of the piece's own
+      const mine = YOURS.map((n) => names.indexOf(n)).filter((i) => i !== -1);
+      if (mine.length) value = mine[Math.abs(value) % mine.length];
     }
     showNow(name, names ? names[value] : value);
     return value;
   }).appLeft(auto);
 }
 
+// Your motif: a piece asks for themes made from it (see "YOUR OWN MOTIF" in the pieces), and gets
+// none while there isn't one. your-motif.js does the writing.
+const YOURS = motifThemes.NAMES;
+let motifForBuild; // while an export reads the piece: the motif it took when it started
+function yours(spec) {
+  const notes = motifForBuild !== undefined ? motifForBuild : wanted.motif;
+  if (!notes) return [];
+  try {
+    return motifThemes.build(spec, notes);
+  } catch (err) {
+    console.error(err);
+    return [];
+  }
+}
+
 // the pieces find these as motifEngine (on strudel.cc there's none, and the pieces play by themselves)
-window.motifEngine = { block: blockOf, lock };
+window.motifEngine = { block: blockOf, lock, yours };
 
 // ---- the panel ----
 
@@ -322,6 +354,7 @@ function readOffer(code, piece) {
   const themes = code.match(/const themes = \[([\s\S]*?)\n\]/);
   const parts = code.match(/const (?:ENERGY|PART)_WEIGHTS = \{([^}]*)\}/);
   const keys = code.match(/const KEYS = \[([^\]]*)\]/);
+  const hosts = /motifEngine\?\.yours/.test(code) ? code.match(/hosts:\s*\[([^\]]*)\]/) : null;
   return {
     ...readKey(piece.key),
     themes: themes ? [...themes[1].matchAll(/name:\s*'([^']*)'/g)].map((m) => m[1]) : [],
@@ -329,6 +362,7 @@ function readOffer(code, piece) {
     sets: themes ? [...themes[1].matchAll(/name:\s*'[^']*'(?:,\s*set:\s*(\d+))?/g)].map((m) => m[1] ?? null) : [],
     parts: parts ? [...parts[1].matchAll(/([A-Za-z_]\w*)\s*:/g)].map((m) => m[1]) : [],
     keys: keys ? keys[1].split(',').map(Number).filter(Number.isFinite) : [],
+    mine: hosts ? Math.min(YOURS.length, (hosts[1].match(/'[^']*'/g) || []).length) : 0,
   };
 }
 
@@ -352,37 +386,54 @@ function fillMenus() {
   };
   menus.key.replaceChildren(option('', 'Auto'), group('Its own keys', own), group('Other keys', other));
   // a held theme or part this piece doesn't have (from a link, say) goes back to auto
-  if (offer.themes.length && wanted.theme != null && !offer.themes.includes(wanted.theme)) wanted.theme = null;
+  if (offer.themes.length && wanted.theme != null && !allThemes().includes(wanted.theme)) wanted.theme = null;
   if (offer.parts.length && wanted.part != null && !offer.parts.includes(wanted.part)) wanted.part = null;
   for (const name of Object.keys(menus)) {
     menus[name].value = wanted[name] == null ? '' : String(wanted[name]);
     menus[name].closest('.control').hidden = name !== 'key' && menus[name].options.length < 2;
   }
   showNow();
+  showMotif();
 }
 
-// the themes, grouped by set when the piece has sets
+// the themes the Theme menu offers: the piece's own, and the ones made from your motif
+const yourThemes = () => (wanted.motif ? YOURS.slice(0, offer.mine) : []);
+const allThemes = () => [...offer.themes, ...yourThemes()];
+
+// the themes, grouped by set when the piece has sets, and yours in a group of their own
 function themeOptions() {
-  const sets = [...new Set(offer.sets)];
-  if (sets.length < 2 || sets.includes(null)) return offer.themes.map((t) => option(t, t));
-  return sets.map((set) => {
+  const group = (label, list) => {
     const g = document.createElement('optgroup');
-    g.label = `set ${set}`;
-    g.append(...offer.themes.filter((t, i) => offer.sets[i] === set).map((t) => option(t, t)));
+    g.label = label;
+    g.append(...list.map((t) => option(t, t)));
     return g;
-  });
+  };
+  const sets = [...new Set(offer.sets)];
+  const own = sets.length < 2 || sets.includes(null)
+    ? offer.themes.map((t) => option(t, t))
+    : sets.map((set) => group(`set ${set}`, offer.themes.filter((t, i) => offer.sets[i] === set)));
+  const mine = yourThemes();
+  return mine.length ? [...own, group('your motif', mine)] : own;
 }
 
 function setOfTheme(name) {
+  if (YOURS.includes(name)) return null;
   const set = offer.sets[offer.themes.indexOf(name)];
   return set && new Set(offer.sets).size > 1 ? set : null;
 }
 
 function learnNames(name, names) {
-  const list = name === 'theme' ? 'themes' : 'parts';
-  if (String(offer[list]) === String(names)) return;
-  // names that the file's text didn't show: no sets known for them
-  offer = { ...offer, [list]: names.slice(), ...(list === 'themes' ? { sets: [] } : {}) };
+  if (name === 'theme') {
+    // the piece's own themes, and how many it made from your motif
+    const own = names.filter((n) => !YOURS.includes(n));
+    const mine = Math.max(offer.mine, names.length - own.length);
+    if (String(own) === String(offer.themes) && mine === offer.mine) return;
+    // names that the file's text didn't show: no sets known for them
+    offer = { ...offer, themes: own, mine, sets: String(own) === String(offer.themes) ? offer.sets : [] };
+  } else {
+    if (String(offer.parts) === String(names)) return;
+    offer = { ...offer, parts: names.slice() };
+  }
   fillMenus();
 }
 
@@ -462,7 +513,7 @@ async function offerFor(piece) {
   wanted.theme = wanted.key = wanted.part = null;
   resetMix(piece);
   nowPlaying.theme = nowPlaying.key = nowPlaying.part = null;
-  offer = { ...readKey(piece.key), themes: [], parts: [], keys: [] };
+  offer = { ...readKey(piece.key), themes: [], sets: [], parts: [], keys: [], mine: 0 };
   fillMenus();
   try {
     const res = await fetch(piece.file, { cache: 'no-store' });
@@ -886,7 +937,7 @@ $('mix-reset').addEventListener('click', () => {
 });
 
 // ---- the link: the address keeps the piece and every setting, so it can be saved or sent ----
-// e.g. #black-ice?tempo=110&theme=ice+rink&mix=drums.60&mute=bass&melody=harp&reverb=40
+// e.g. #black-ice?tempo=110&theme=ice+rink&mix=drums.60&mute=bass&melody=harp&reverb=40&motif=e4-g4-a4.2
 
 function linkFor() {
   const p = new URLSearchParams();
@@ -899,6 +950,7 @@ function linkFor() {
   if (muted.length) p.set('mute', muted.join(','));
   for (const name of SWAPPABLE) if (swap[name]) p.set(name, swap[name].id);
   for (const name of Object.keys(fx)) if (fx[name]) p.set(name, String(Math.round(fx[name] * 100)));
+  if (wanted.motif) p.set('motif', motifThemes.motifText(wanted.motif));
   const query = p.toString().replace(/%2C/g, ',');
   return `#${current.id}${query ? `?${query}` : ''}`;
 }
@@ -907,7 +959,10 @@ let saveTimer = null;
 function saveLink() {
   if (!current) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => history.replaceState(null, '', linkFor()), 250);
+  saveTimer = setTimeout(() => {
+    history.replaceState(null, '', linkFor());
+    renderPresets(); // which preset (if any) this is now
+  }, 250);
 }
 
 function readLink(hash = location.hash) {
@@ -917,6 +972,7 @@ function readLink(hash = location.hash) {
 
 // sets every control from a link's settings (anything it doesn't mention goes back to normal)
 function applyLink(params) {
+  setMotif(motifThemes.parseMotif(params.get('motif')), { save: false });
   const variety = VARIETY.findIndex((v) => v.name.toLowerCase() === (params.get('variety') || '').toLowerCase());
   wanted.variety = variety === -1 ? NORMAL : variety;
   const tempo = Number(params.get('tempo'));
@@ -964,6 +1020,290 @@ $('share').addEventListener('click', async () => {
     note.textContent = 'copy the address from the address bar: it has all your settings.';
   }
 });
+
+// ---------- make it yours: your own motif, and saved presets ----------
+
+// ---- your motif ----
+// You tap a short tune on the little keyboard (or the computer keys under it). When you press
+// use it, the piece is rebuilt with two more themes made from your tune (your-motif.js writes
+// them) and plays those until you stop using it. The stream carries on where it was.
+
+const KEYBOARD = { low: 60, high: 76 }; // C4 to E5
+// computer keys for the keyboard: the white keys along the middle row, the black ones above
+const KEY_LETTERS = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72, o: 73, l: 74, p: 75, ';': 76 };
+const isBlack = (midi) => [1, 3, 6, 8, 10].includes(midi % 12);
+const draft = { notes: [], times: [] }; // what you're tapping now
+let draftDone = false; // the draft was used: the next tap starts a new one
+let motifPlayback = []; // timers of "hear it"
+
+const motifNotes = $('motif-notes');
+const motifUse = $('motif-use');
+const motifHear = $('motif-hear');
+const motifClear = $('motif-clear');
+const motifOff = $('motif-off');
+const motifNow = $('motif-now');
+
+function buildKeyboard() {
+  const board = $('keyboard');
+  const whites = [];
+  for (let m = KEYBOARD.low; m <= KEYBOARD.high; m++) if (!isBlack(m)) whites.push(m);
+  const width = 100 / whites.length;
+  for (let m = KEYBOARD.low; m <= KEYBOARD.high; m++) {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = `key${isBlack(m) ? ' black' : ''}`;
+    key.dataset.midi = String(m);
+    const name = motifThemes.nameOf(m, false);
+    key.setAttribute('aria-label', name.replace('#', ' sharp '));
+    if (isBlack(m)) {
+      const left = whites.indexOf(m + 1) * width;
+      key.style.left = `calc(${left}% - ${width * 0.3}%)`;
+      key.style.width = `${width * 0.6}%`;
+    } else if (m % 12 === 0) {
+      key.textContent = name; // the Cs, to find your way
+    }
+    // pointerdown, not click, so a note sounds the moment you touch it
+    key.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      tap(m);
+    });
+    key.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(m); }
+    });
+    board.append(key);
+  }
+}
+
+// one note of the keyboard, heard straight away (on the piano once it has loaded)
+function sound(midi, when = 0, length = 0.5) {
+  if (!ready) return;
+  const ctx = strudel.getAudioContext();
+  if (ctx.state !== 'running') ctx.resume();
+  const piano = loadedSets.has('salamander');
+  const value = piano
+    ? { s: 'piano', note: midi, velocity: 0.8, gain: 0.85, release: 0.4 }
+    : { s: 'triangle', note: midi, velocity: 0.7, gain: 0.5, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.25, lpf: 2400 };
+  Promise.resolve()
+    .then(() => strudel.superdough(value, ctx.currentTime + 0.03 + when, length))
+    .catch((err) => console.warn(err));
+}
+
+function flash(midi) {
+  const key = document.querySelector(`.key[data-midi="${midi}"]`);
+  if (!key) return;
+  key.classList.add('down');
+  setTimeout(() => key.classList.remove('down'), 160);
+}
+
+function tap(midi) {
+  sound(midi);
+  flash(midi);
+  if (draftDone) {
+    draft.notes = [];
+    draft.times = [];
+    draftDone = false;
+  }
+  if (draft.notes.length >= motifThemes.MAX_NOTES) {
+    motifNow.textContent = `${motifThemes.MAX_NOTES} notes is the most. press use it, or start over.`;
+    return;
+  }
+  draft.notes.push(midi);
+  draft.times.push(performance.now());
+  showMotif();
+}
+
+// the notes as you'd read them: e4 g4 a4–– (a dash for each extra beat a note lasts)
+const motifWords = (notes) => notes.map((n) => `${motifThemes.nameOf(n.midi, false).replace('#', '♯')}${'–'.repeat(n.d - 1)}`).join(' ');
+const draftMotif = () => {
+  const ds = motifThemes.rhythmOf(draft.times);
+  return draft.notes.map((midi, i) => ({ midi, d: ds[i] }));
+};
+const sameMotif = (a, b) => motifThemes.motifText(a || []) === motifThemes.motifText(b || []);
+
+function showMotif() {
+  const tapping = draft.notes.length > 0 && !draftDone;
+  const shown = tapping ? draftMotif() : wanted.motif;
+  motifNotes.replaceChildren();
+  if (shown) {
+    const span = Object.assign(document.createElement('span'), { textContent: motifWords(shown) });
+    if (tapping) span.className = 'draft';
+    motifNotes.append(span);
+  }
+  motifUse.disabled = !tapping || draft.notes.length < 2 || (wanted.motif && sameMotif(draftMotif(), wanted.motif));
+  motifHear.disabled = !shown;
+  motifClear.disabled = !tapping;
+  motifOff.hidden = !wanted.motif;
+  if (tapping) {
+    motifNow.textContent = draft.notes.length < 2 ? 'keep going: at least 2 notes'
+      : `${draft.notes.length} of ${motifThemes.MAX_NOTES} notes. press use it when it sounds right.`;
+  } else if (wanted.motif) {
+    const name = current ? current.title : 'the piece';
+    motifNow.textContent = offer.mine
+      ? `${name} is building its themes from your motif${playing ? '' : ' (press play to hear it)'}`
+      : `${name} can't use a motif`;
+  } else {
+    motifNow.textContent = 'no motif yet';
+  }
+}
+
+// sets your motif (or none), and rebuilds the piece if it's playing so the change is heard
+let rebuildTimer = null;
+function setMotif(notes, { save = true } = {}) {
+  const next = notes && notes.length >= 2 ? notes : null;
+  if (sameMotif(next, wanted.motif) && !!next === !!wanted.motif) { showMotif(); return; }
+  wanted.motif = next;
+  fillMenus();
+  showMotif();
+  if (save) saveLink();
+  if (playing) {
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => play({ keep: true }), 60);
+  }
+}
+
+motifUse.addEventListener('click', () => {
+  if (draft.notes.length < 2) return;
+  const notes = draftMotif();
+  draftDone = true;
+  setMotif(notes);
+});
+motifClear.addEventListener('click', () => {
+  draft.notes = [];
+  draft.times = [];
+  draftDone = false;
+  showMotif();
+});
+motifOff.addEventListener('click', () => {
+  if (wanted.theme && YOURS.includes(wanted.theme)) wanted.theme = null;
+  setMotif(null);
+});
+motifHear.addEventListener('click', () => {
+  const tapping = draft.notes.length > 0 && !draftDone;
+  const notes = tapping ? draftMotif() : wanted.motif;
+  if (!notes) return;
+  motifPlayback.forEach(clearTimeout);
+  const beat = 0.28; // seconds per tap of the shortest gap
+  let at = 0;
+  motifPlayback = notes.map((n) => {
+    const when = at;
+    at += n.d * beat;
+    sound(n.midi, when, n.d * beat * 0.95);
+    return setTimeout(() => flash(n.midi), when * 1000 + 30);
+  });
+});
+
+// the computer keyboard plays the keys too (not while you're typing in a box)
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.closest?.('input, select, textarea, [contenteditable="true"]'))) return;
+  const midi = KEY_LETTERS[e.key.toLowerCase()];
+  if (midi == null) return;
+  e.preventDefault();
+  tap(midi);
+});
+
+buildKeyboard();
+
+// ---- presets ----
+// A preset is a name and a link (the same link "copy a link" makes), kept in this browser's
+// storage. Picking one opens its link: the piece, the steering, the mix and the motif.
+
+const PRESETS_KEY = 'motif-engine:presets';
+const MAX_PRESETS = 30;
+const presetList = $('presets');
+const presetName = $('preset-name');
+const presetNow = $('preset-now');
+
+function readPresets() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((p) => p && typeof p.name === 'string' && typeof p.link === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function writePresets(list) {
+  try {
+    localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+    return true;
+  } catch (err) {
+    console.warn(err);
+    presetNow.textContent = 'this browser won’t let the page save anything (private mode?)';
+    return false;
+  }
+}
+
+function renderPresets() {
+  const list = readPresets();
+  const here = current ? linkFor() : '';
+  presetList.replaceChildren();
+  if (!list.length) {
+    presetList.append(Object.assign(document.createElement('li'), { className: 'presets-empty', textContent: 'nothing saved yet' }));
+    return;
+  }
+  for (const p of list) {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'preset';
+    const piece = readLink(p.link).piece;
+    button.append(
+      Object.assign(document.createElement('span'), { className: 'name', textContent: p.name }),
+      Object.assign(document.createElement('span'), { className: 'what', textContent: piece ? piece.title : '' }),
+    );
+    if (p.link === here) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => usePreset(p));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'preset-delete';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `delete ${p.name}`);
+    del.addEventListener('click', () => {
+      writePresets(readPresets().filter((q) => q.name !== p.name));
+      presetNow.textContent = `deleted ${p.name}`;
+      renderPresets();
+    });
+    li.append(button, del);
+    presetList.append(li);
+  }
+}
+
+$('preset-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!current) return;
+  const name = presetName.value.trim().replace(/\s+/g, ' ').slice(0, 40)
+    || `${current.title} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  const list = readPresets();
+  const same = list.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+  const entry = { name, link: linkFor() };
+  if (same !== -1) list[same] = entry;
+  else {
+    if (list.length >= MAX_PRESETS) { presetNow.textContent = `that's ${MAX_PRESETS} presets, the most. delete one first.`; return; }
+    list.push(entry);
+  }
+  if (!writePresets(list)) return;
+  presetName.value = '';
+  presetNow.textContent = same !== -1 ? `updated ${name}` : `saved ${name}`;
+  renderPresets();
+});
+
+async function usePreset(p) {
+  const { piece, params } = readLink(p.link);
+  if (!piece) { presetNow.textContent = 'that preset’s piece isn’t here any more'; return; }
+  clearTimeout(saveTimer);
+  history.replaceState(null, '', p.link);
+  if (piece !== current) {
+    // the motif first, so the new piece starts with it
+    wanted.motif = motifThemes.parseMotif(params.get('motif'));
+    await selectPiece(piece, true);
+  }
+  applyLink(params);
+  history.replaceState(null, '', linkFor());
+  presetNow.textContent = `${p.name}${playing ? '' : ' · press play to hear it'}`;
+  renderPresets();
+}
 
 // ---------- export it: the piece as a file, as long as you like ----------
 // The page plays the piece again into "offline" audio contexts, which render as fast as the
@@ -1058,7 +1398,7 @@ async function readPattern(code) {
 function fixedControls(w) {
   let freeze = null;
   return (k) => {
-    const c = { variety: w.variety, theme: w.theme, key: w.key, part: w.part };
+    const c = { variety: w.variety, theme: w.theme, key: w.key, part: w.part, mine: w.motif != null };
     if (w.variety === 0) c.freeze = freeze ??= { at: k, level: NORMAL };
     return c;
   };
@@ -1290,7 +1630,8 @@ async function runExport() {
     if (job.cancelled) return;
     if (wasPlaying) stop(false);
     exportControls = fixedControls(job.wanted);
-    const read = await readPattern(code);
+    motifForBuild = job.wanted.motif;
+    const read = await readPattern(code).finally(() => { motifForBuild = undefined; });
     job.pattern = read.pattern;
     job.cps = read.cps * job.wanted.tempo;
     job.rate = liveCtx.sampleRate;
@@ -1599,6 +1940,8 @@ async function main() {
     const link = readLink();
     await selectPiece(link.piece || pieces[0]);
     if (link.piece) applyLink(link.params);
+    showMotif();
+    renderPresets();
   } catch (err) {
     console.error(err);
     setStatus(`Couldn't read ${PIECES_FILE}: ${err.message || err}`, true);
@@ -1641,7 +1984,10 @@ async function main() {
 window.addEventListener('hashchange', async () => {
   const { piece, params } = readLink();
   if (!piece) return;
-  if (piece !== current) await selectPiece(piece, true);
+  if (piece !== current) {
+    wanted.motif = motifThemes.parseMotif(params.get('motif')); // so the new piece starts with it
+    await selectPiece(piece, true);
+  }
   applyLink(params);
 });
 

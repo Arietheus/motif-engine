@@ -123,6 +123,18 @@ const rushHats = ['hat*32', '[hat*2] [hat*2] [hat*3] [hat*2] [hat*2] [hat*2] [ha
 const halfHats = ['hat ~ hat ~ hat ~ hat ~ hat ~ hat ~ hat ~ [hat*3] ~',
                   'hat ~ hat ~ hat ~ [hat*3] ~ hat ~ hat ~ [hat*4] [hat*4] hat ~']
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more riffs, written the same way as the ones above: each borrows the roots of one of
+// these hosts, and its riff (and its answer) is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'D phrygian', steps: 16, beat: 4, chords: 'triads',
+  harmony: 'roots', tune: 'riff', answer: 'answer', fill: 'repeat', notes: 'short',
+  hosts: ['black ice', 'cold start'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add riffs ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line

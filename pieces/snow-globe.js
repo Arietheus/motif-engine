@@ -139,6 +139,17 @@ const twoFeel = ['0@2 1@2', '0@3 1', '0@4']
 // (5 to 8 are the chord's notes an octave up)
 const answers = ['~@4 5 6 7 8', '~@4 8 7 6 5', '~@5 6 7 8', '~@4 [5,8] ~ 6 7']
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more themes, written the same way as the ones above: each borrows the chords of one of
+// these hosts, and its tune is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'C major', steps: 8, beat: 2, chords: CHORDS,
+  hosts: ['first snow', 'mittens'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add themes ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line

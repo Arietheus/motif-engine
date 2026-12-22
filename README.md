@@ -31,6 +31,8 @@ The **Steer it** panel on the page changes the music while it plays. Changes wai
 
 Under it, **mix it** changes the sound right away: a volume and mute for each layer (melody, chords, bass, drums, or whatever the piece has), the melody or chords moved to another instrument, reverb, warmth and record crackle, and a sleep timer that fades out over the last minute. The page's address keeps every setting, so **copy a link to this mix** gives a friend exactly what you're hearing.
 
+**Make it yours** has two more things. **Your motif** is a little keyboard: tap a short tune (up to 8 notes, and the rhythm you tap counts), press *use it*, and the piece builds two new themes from it, fitted to its own key, chords and style, and plays those until you stop using it. It keeps going while you do it, and the motif goes with you to the other pieces. **Presets** saves the whole setup (piece, steering, mix and motif) under a name in your browser, so you can switch between favourites with one tap. The motif is in the link too.
+
 **Export it** saves the piece as a file, as long as you want it: pick a length (up to 3 hours) and mp3 or wav, and it renders that much with your current steering and mix, usually several times faster than real time. A 30-minute mp3 is about 43 MB. The music pauses while it renders, and the file fades out over its last few seconds. Every export is a new stream, like pressing Play. Wav is lossless but big (about 10 MB a minute), so it goes up to an hour. Phones get shorter limits (2 hours of mp3, 20 minutes of wav) because they have less room for a big file.
 
 ## Using the music
@@ -71,7 +73,7 @@ The live site is GitHub Pages straight off `main`, so a push shows up there a mi
 
 ## Where things are
 
-`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` and `winter` (velvet hour's and snow globe's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`, plus `export-worker.js`, which writes the exported files. `server.js` is the little server behind `npm start`.
+`pieces/` has the pieces and `pieces/pieces.json`, the list the page shows. `samples/` has the sounds: `salamander` (the piano), `toybox`, `glade`, `garage` and `bossa` (synthesised by `scripts/render-sounds.py`), and `chamber` and `winter` (velvet hour's and snow globe's recordings, made by `scripts/import-vsco.py`). Each folder has a README listing its sounds. The page itself is `index.html`, `style.css` and `app.js`, plus `export-worker.js`, which writes the exported files, and `your-motif.js`, which writes themes from a tapped motif. `server.js` is the little server behind `npm start`.
 
 ## Credits and licenses
 

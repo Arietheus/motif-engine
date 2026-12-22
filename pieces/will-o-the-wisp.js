@@ -115,6 +115,17 @@ const fullChoir = '[1,2,3,4,5]'
 // Celesta sparkles high over the chord.
 const sparkles = ['~ 8 ~ 9 ~ 10', '10 ~ 9 ~ 8 ~', '~ ~ 9 10 ~ 8', '8 ~ ~ 10 ~ 9']
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more themes, written the same way as the ones above: each borrows the chords of one of
+// these hosts, and its tune is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'G minor', steps: 6, beat: 2, chords: CHORDS,
+  hosts: ['the lantern', 'far fifth'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add themes ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line

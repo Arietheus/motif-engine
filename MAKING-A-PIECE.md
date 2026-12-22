@@ -116,6 +116,25 @@ const layer = globalThis.motifEngine?.layer ?? ((name, x) => x)
 
 Tempo comes from `setcpm(...)` at the top. The panel scales whatever you set there.
 
+### Your own motif (optional)
+
+The page has a little keyboard where a listener can tap in a tune of their own. A piece that wants to play it adds this after its themes (and after `CHORDS`, if it has one), before the machinery:
+
+```js
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'C major', steps: 4, beat: 1, chords: 'triads', hosts: ['climb', 'fall'],
+}) ?? []))
+```
+
+When there's a motif, that adds two themes, `your motif 1` and `your motif 2`. Each is a copy of one of the `hosts` with a new tune written from the listener's notes (see [`your-motif.js`](your-motif.js)), and the page plays those while the motif is on. What it needs to know:
+
+- `key`: the key the themes are written in, like `'G minor'` or `'D phrygian'`.
+- `steps` and `beat`: how many steps a bar of a tune has, and how many make a beat (8 and 2 for eighth notes in 4/4).
+- `chords`: how to read a chord. `'triads'` or `'sevenths'` when chords are named by their root and built from the key's own notes, or your `CHORDS` table when it lists the notes (`'g bb d'`, `'c3 e3 g3'` and `'db2 | f3 ab3 c4'` all work).
+- Optional: `harmony` and `tune` if your themes call their chords and tune something else (black ice uses `roots` and `riff`), `answer` for a second line, `fill: 'repeat'` to repeat the motif through the bar instead of holding its last note, `notes: 'short'` for bouncy tunes, and `drop: ['left']` to leave out a field the new themes shouldn't copy.
+
+Pick hosts whose chords move a bit. The tune keeps to the range your own tunes use, and lands on chord notes on the beat. On strudel.cc there's no page, so nothing is added.
+
 ## 6. Sounds
 
 Any piece can use any of these. List the set in `sounds` in `pieces.json`.

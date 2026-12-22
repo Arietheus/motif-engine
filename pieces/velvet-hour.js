@@ -148,6 +148,17 @@ const answers = ['~@4 5 6 7 ~', '~@4 8 7 6 5', '~@5 [6,8] ~ 5', '~@4 6 ~ 7 8', '
 // The flute's answers in the hush part: fewer notes, held longer.
 const fluteAnswers = ['~@4 7@2 6@2', '~@5 8@3', '~@4 6 7@3']
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more themes, written the same way as the ones above: each borrows the chords of one of
+// these hosts, and its tune is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'Db major', steps: 8, beat: 2, chords: CHORDS,
+  hosts: ['from the window', 'rain on glass'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add themes ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line

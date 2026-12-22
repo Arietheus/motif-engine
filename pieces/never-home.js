@@ -85,6 +85,17 @@ const warmShapes = ['0 4 7 9 7 4', '0 7 4 9 4 7', '11 9 7 6 4 2', '0 4 9 [11@2] 
 const fullShapes = ['0 4 6 7 9 11 14 11 9 7 6 4', '0 4 7 9 11 14 0 4 7 9 11 16',
                     '0 4 7 9 11 14@3 11 9 7 4', '0 9 4 11 7 14 9 16 11 14 9 7']
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more themes, written the same way as the ones above: each borrows the chords of one of
+// these hosts, and its tune is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'G major', steps: 6, beat: 2, chords: 'sevenths',
+  hosts: ['never home', 'porch light'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add themes ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line

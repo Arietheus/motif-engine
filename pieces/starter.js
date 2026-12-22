@@ -23,6 +23,12 @@ const KEYS = [-2, 0, 3]
 // the parts, and how often each one comes up
 const PART_WEIGHTS = { soft: 2, full: 1 }
 
+// your own motif: when a listener taps one in on the page, it becomes two more themes here,
+// on the chords of these two (4 steps a bar, a beat is 1 step). Nothing happens on strudel.cc.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'C major', steps: 4, beat: 1, chords: 'triads', hosts: ['climb', 'fall'],
+}) ?? []))
+
 // ======== machinery: copy it as it is ========
 const dice = (k, salt) => {
   let h = Math.imul((k | 0) ^ Math.round(salt * 1000), 2654435761)

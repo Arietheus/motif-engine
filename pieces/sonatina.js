@@ -161,6 +161,17 @@ const cadence = '[0,1,2]@12 ~@4'
 // a swell over each 4-bar half (louder toward the third bar, easing off at the cadence)
 const SWELL = [.82, .88, .95, .86, .84, .9, .97, .86]
 
+// ---------- YOUR OWN MOTIF ----------
+// On the page, a listener can tap in a short tune of their own. When they do, it arrives here and
+// becomes two more themes, written the same way as the ones above: each borrows the chords of one of
+// these hosts, and its tune is made from the listener's notes, in this key and range.
+// While a motif is set the piece plays those (the Theme menu can still hold any other one).
+// Pasted into strudel.cc there's no page, so nothing is added.
+themes.push(...(globalThis.motifEngine?.yours?.({
+  themes, key: 'C major', steps: 16, beat: 4, chords: CHORDS, drop: ['left'],
+  hosts: ['allegro', 'cantabile'],
+}) ?? []))
+
 // ======== the machinery below - no need to touch it to add themes ========
 
 // a random whole number from 0 to n-1 that changes every `bars` bars, always on a bar line
